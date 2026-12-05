@@ -114,8 +114,26 @@ async function fetchWorkbookHistory(): Promise<MortgageForecastCurveSnapshot[]> 
   return history;
 }
 
+/** Both cache entries below are built from the same two workbooks (several
+ * MB to download and parse). The recent entry fills first and the full one
+ * right after it when a pinned curve needs it, so one download serves both:
+ * a parse is reused in this worker for a few minutes, and a failure is never
+ * reused. */
+const SHARED_PARSE_MS = 5 * 60_000;
+let sharedHistory: { startedAt: number; history: Promise<MortgageForecastCurveSnapshot[]> } | undefined;
+function loadWorkbookHistory(): Promise<MortgageForecastCurveSnapshot[]> {
+  if (!sharedHistory || Date.now() - sharedHistory.startedAt > SHARED_PARSE_MS) {
+    const entry = { startedAt: Date.now(), history: fetchWorkbookHistory() };
+    entry.history.catch(() => {
+      if (sharedHistory === entry) sharedHistory = undefined;
+    });
+    sharedHistory = entry;
+  }
+  return sharedHistory.history;
+}
+
 // New key: older cache entries contain raw rows rather than joined snapshots.
-const readDailyHistory = dailyServerCache("forecast-curve-history-v2", fetchWorkbookHistory);
+const readDailyHistory = dailyServerCache("forecast-curve-history-v2", loadWorkbookHistory);
 
 /** Newest snapshots kept in a separate small cache entry. The full history
  * is ~1 MB and grows by two curves a month; most requests need only the
@@ -124,7 +142,7 @@ const readDailyHistory = dailyServerCache("forecast-curve-history-v2", fetchWork
  * are waiting to activate plus the operative ones (history is newest first). */
 const RECENT_CURVE_COUNT = 6;
 const readDailyRecent = dailyServerCache("forecast-curve-recent-v1",
-  async () => (await fetchWorkbookHistory()).slice(0, RECENT_CURVE_COUNT));
+  async () => (await loadWorkbookHistory()).slice(0, RECENT_CURVE_COUNT));
 
 /**
  * Fetch, parse, and resolve the official forecast curves for one request.

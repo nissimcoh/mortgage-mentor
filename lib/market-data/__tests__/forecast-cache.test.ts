@@ -58,8 +58,9 @@ it("activates a cached future curve at Israeli midnight without refetching, reta
   expect(after.curves[0].fetchedAt).toBe("2026-10-05T20:59:59.000Z");
   expect(after.curves[0].realZeroYieldsPercent).toHaveLength(360);
   expect(after.curves[0].expectedCpiIndex).toHaveLength(361);
-  // The unknown ID needed the full-history entry: its own first fill.
-  expect(fetcher).toHaveBeenCalledTimes(4);
+  // The unknown ID needed the full-history entry. Its first fill reuses the
+  // workbooks just downloaded for the recent entry instead of fetching again.
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
 it("serves the operative curve and recent pinned curves without reading the full history", async () => {
