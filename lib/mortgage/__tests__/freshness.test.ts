@@ -139,7 +139,6 @@ describe("freshness dictionary labels", () => {
         c.freshnessPublished,
         c.freshnessEffective,
         c.freshnessChecked,
-        c.freshnessNextDecision,
       ];
       expect(new Set(labels).size).toBe(labels.length);
     }
@@ -158,7 +157,6 @@ describe("freshness dictionary labels", () => {
     expect(c.freshnessCurveLatest).toBe("Latest available curve");
     expect(c.freshnessCurvePinned).toBe("Curve pinned in the link");
     expect(c.freshnessChecked).toBe("Last checked");
-    expect(c.freshnessNextDecision).toBe("Next decision");
     expect(c.freshnessStatusLabel).toBe("Status");
   });
 

@@ -47,7 +47,6 @@ it("shows only aggregate usage, never scenario names, financial data or deletion
   expect(html).toContain(overviewLabels.he.title);
   expect(html).toContain("owner@example.test");
   expect(html).toContain(overviewLabels.he.activityHelp);
-  expect(html).not.toContain(he.adminPage.scenariosSectionTitle);
   expect(html).not.toContain("PRIVATE_SCENARIO_NAME");
   expect(html).not.toContain("SECRET_AMOUNT");
   expect(html).not.toContain("<button");

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { buildUserOverview, type AdminUserMetadata } from "../user-overview";
+import { buildUserOverviewFromAggregates, type AdminUserMetadata } from "../user-overview";
 import { loadUserOverview, parseUsageSnapshot } from "../load-user-overview";
 
 vi.mock("server-only", () => ({}));
@@ -9,6 +9,14 @@ const ago = (days: number) => new Date(now - days * day).toISOString();
 const user = (id: string, days: number | null = 200): AdminUserMetadata => ({
   id, email: `${id}@example.test`, created_at: ago(365), last_sign_in_at: days === null ? null : ago(days),
 });
+/** Aggregates as admin_usage_snapshot() returns them: count and newest save per account. */
+const withSaves = (users: AdminUserMetadata[], saves: { user_id: string; updated_at: string }[]) =>
+  users.map((row) => {
+    const own = saves.filter((save) => save.user_id === row.id).map((save) => save.updated_at).sort();
+    return { ...row, role: "user" as const, saved_count: own.length, last_save_at: own.at(-1) ?? null };
+  });
+const buildUserOverview = (users: AdminUserMetadata[], saves: { user_id: string; updated_at: string }[], at: number, currentUserId: string) =>
+  buildUserOverviewFromAggregates(withSaves(users, saves), at, currentUserId);
 
 it("counts by owner and uses the newest sign-in or retained save without exposing content", () => {
   const result = buildUserOverview([user("a"), user("b", 2)], [

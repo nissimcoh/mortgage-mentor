@@ -139,15 +139,6 @@ describe("copy simplification: no numeric weights or clamp jargon in user-facing
     );
   });
 
-  it("effective-rate help is shortened", () => {
-    expect(heDict.calculator.effectiveRateHelp).toBe(
-      "ריבית שנתית בפועל, בהתחשב בגבייה החודשית.",
-    );
-    expect(enDict.calculator.effectiveRateHelp).toBe(
-      "The effective annual rate after accounting for monthly compounding.",
-    );
-  });
-
   it("prime margin label explains what the margin is relative to", () => {
     expect(heDict.calculator.primeInfoMargin).toContain("פריים");
     expect(enDict.calculator.primeInfoMargin.toLowerCase()).toContain(

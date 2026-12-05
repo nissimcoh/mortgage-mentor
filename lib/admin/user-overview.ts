@@ -7,11 +7,6 @@ export interface AdminUserMetadata {
   last_sign_in_at: string | null;
 }
 
-export interface ScenarioActivityMetadata {
-  user_id: string;
-  updated_at: string;
-}
-
 export interface AdminUsageMetadata extends AdminUserMetadata {
   role: UserRole;
   saved_count: number;
@@ -45,29 +40,6 @@ const timestamp = (value: string | null): number | null => {
 /** Metadata only: never accept names, amounts, rates or saved result payloads.
  * Activity is observed sign-in/save activity, not a visit or presence tracker.
  */
-export function buildUserOverview(
-  users: AdminUserMetadata[],
-  scenarios: ScenarioActivityMetadata[],
-  now: number,
-  currentUserId: string,
-): AdminUserOverview[] {
-  const activity = new Map<string, { count: number; lastSave: string | null }>();
-  for (const scenario of scenarios) {
-    const previous = activity.get(scenario.user_id) ?? { count: 0, lastSave: null };
-    previous.count += 1;
-    if ((timestamp(scenario.updated_at) ?? -Infinity) > (timestamp(previous.lastSave) ?? -Infinity)) {
-      previous.lastSave = scenario.updated_at;
-    }
-    activity.set(scenario.user_id, previous);
-  }
-  return buildUserOverviewFromAggregates(users.map(user => ({
-    ...user,
-    role: "user",
-    saved_count: activity.get(user.id)?.count ?? 0,
-    last_save_at: activity.get(user.id)?.lastSave ?? null,
-  })), now, currentUserId);
-}
-
 export function buildUserOverviewFromAggregates(
   users: AdminUsageMetadata[], now: number, currentUserId: string,
 ): AdminUserOverview[] {

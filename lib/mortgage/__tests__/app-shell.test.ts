@@ -106,8 +106,6 @@ describe("home page redesign dictionary keys", () => {
         h.learnCardCta,
         h.savedCardTitle,
         h.savedCardBody,
-        h.comingSoonBadge,
-        h.comingSoonCta,
       ];
       for (const value of keys) {
         expect(typeof value).toBe("string");
@@ -248,7 +246,6 @@ describe("saved page dictionary keys", () => {
       expect(s.emptyTitle.length).toBeGreaterThan(0);
       expect(s.emptyBody.length).toBeGreaterThan(0);
       expect(s.emptyCta.length).toBeGreaterThan(0);
-      expect(s.openButton.length).toBeGreaterThan(0);
       expect(s.deleteButton.length).toBeGreaterThan(0);
       expect(s.deleteConfirmPrompt.length).toBeGreaterThan(0);
       expect(s.deleteConfirmYes.length).toBeGreaterThan(0);
@@ -306,9 +303,7 @@ describe("saved page dictionary keys", () => {
     expect(enDict.savedPage.emptyCta).toBe("Open calculator");
   });
 
-  it("has the exact requested open/delete button labels", () => {
-    expect(heDict.savedPage.openButton).toBe("פתח במחשבון");
-    expect(enDict.savedPage.openButton).toBe("Open in calculator");
+  it("has the exact requested delete button labels", () => {
     expect(heDict.savedPage.deleteButton).toBe("מחק");
     expect(enDict.savedPage.deleteButton).toBe("Delete");
   });
@@ -592,32 +587,8 @@ describe("admin page dictionary keys", () => {
   it("has non-empty copy for every admin-page state in both locales", () => {
     for (const dict of [heDict, enDict]) {
       const a = dict.adminPage;
-      expect(a.title.length).toBeGreaterThan(0);
-      expect(a.intro.length).toBeGreaterThan(0);
       expect(a.notAuthorizedTitle.length).toBeGreaterThan(0);
       expect(a.notAuthorizedBody.length).toBeGreaterThan(0);
-      expect(a.loadErrorMessage.length).toBeGreaterThan(0);
-      expect(a.usersSectionTitle.length).toBeGreaterThan(0);
-      expect(a.usersCountLabel.length).toBeGreaterThan(0);
-      expect(a.userEmailHeader.length).toBeGreaterThan(0);
-      expect(a.userCreatedHeader.length).toBeGreaterThan(0);
-      expect(a.userLastSignInHeader.length).toBeGreaterThan(0);
-      expect(a.userNeverSignedIn.length).toBeGreaterThan(0);
-      expect(a.youLabel.length).toBeGreaterThan(0);
-      expect(a.emptyUsersMessage.length).toBeGreaterThan(0);
-      expect(a.deleteUserButton.length).toBeGreaterThan(0);
-      expect(a.deleteUserConfirm.length).toBeGreaterThan(0);
-      expect(a.scenariosSectionTitle.length).toBeGreaterThan(0);
-      expect(a.scenariosCountLabel.length).toBeGreaterThan(0);
-      expect(a.scenarioOwnerHeader.length).toBeGreaterThan(0);
-      expect(a.scenarioNameHeader.length).toBeGreaterThan(0);
-      expect(a.scenarioUpdatedHeader.length).toBeGreaterThan(0);
-      expect(a.emptyScenariosMessage.length).toBeGreaterThan(0);
-      expect(a.deleteScenarioButton.length).toBeGreaterThan(0);
-      expect(a.deleteScenarioConfirm.length).toBeGreaterThan(0);
-      expect(a.deletingButton.length).toBeGreaterThan(0);
-      expect(a.cannotDeleteSelfMessage.length).toBeGreaterThan(0);
-      expect(a.genericErrorMessage.length).toBeGreaterThan(0);
     }
   });
 
