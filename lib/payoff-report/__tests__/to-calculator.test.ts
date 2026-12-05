@@ -41,6 +41,15 @@ describe("longestRemainingMonths", () => {
     expect(longestRemainingMonths(loans())).toBe(180);
     expect(longestRemainingMonths([])).toBe(0);
   });
+
+  it("counts the same payments when the report prints no first payment date", () => {
+    const withoutFirst = loans().map((loan) => ({
+      ...loan,
+      tracks: loan.tracks.map((track) => ({ ...track, firstPaymentDate: null })),
+    }));
+    expect(longestRemainingMonths(withoutFirst)).toBe(longestRemainingMonths(loans()));
+    expect(params(currentMixHref("he", withoutFirst)!.href).query).toEqual(params(currentMixHref("he", loans())!.href).query);
+  });
 });
 
 describe("currentMixHref", () => {

@@ -42,7 +42,12 @@ function wholeYears(months: number): number {
 
 function remainingMonths(track: PayoffTrack, asOfDate: string | null): number | null {
   if (asOfDate === null || track.endDate === null) return null;
-  const [months] = remainingPaymentCounts(asOfDate, track.firstPaymentDate ?? track.endDate, track.endDate);
+  // Without a printed first payment, payments fall on the end date's day of
+  // the month and have been running for a while (as in simulate.ts). The end
+  // date itself must not stand in: it lies after the report date, so it
+  // would count as the first payment still to come and leave one month.
+  const firstPayment = track.firstPaymentDate ?? `1900-01-${track.endDate.slice(8, 10)}`;
+  const [months] = remainingPaymentCounts(asOfDate, firstPayment, track.endDate);
   return months && months > 0 ? months : null;
 }
 
