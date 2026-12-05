@@ -126,6 +126,17 @@ function addMonths(date: IsoDate, months: number): IsoDate {
   return `${nextYear}-${String(nextMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/**
+ * The payment day falls back to the month's last day when the month is
+ * shorter (a 31st becomes 30 April or 28 February). Internal arithmetic keeps
+ * the contractual day; dates shown to the user must be real calendar days.
+ */
+function calendarDate(date: IsoDate): IsoDate {
+  const [year, month, day] = date.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day <= lastDay ? date : `${date.slice(0, 8)}${String(lastDay).padStart(2, "0")}`;
+}
+
 function monthKey(date: IsoDate): string {
   return date.slice(0, 7);
 }
@@ -362,8 +373,8 @@ function simulateTrack(
     kind,
     startBalance: roundMoney(startBalance),
     numberOfPayments: months,
-    firstPaymentDate,
-    lastPaymentDate: addMonths(firstPaymentDate, months - 1),
+    firstPaymentDate: calendarDate(firstPaymentDate),
+    lastPaymentDate: calendarDate(addMonths(firstPaymentDate, months - 1)),
     schedule,
     totalPayment,
     totalCost: roundMoney(totalPayment - startBalance),

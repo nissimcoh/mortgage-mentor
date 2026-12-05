@@ -212,3 +212,25 @@ describe("existingMilestones", () => {
     expect(end?.month).toBe(2 + 84); // starts two months after the others
   });
 });
+
+describe("payment dates near the end of the month", () => {
+  it("shows real calendar dates when the payment day is past the end of a short month", () => {
+    const [loan] = loans();
+    const fixed = { ...loan.tracks[0], firstPaymentDate: null, endDate: "2029-01-31" };
+    const simulation = simulateExistingMortgage([{ ...loan, asOfDate: "2026-11-15", tracks: [fixed] }], market);
+    const result = track(simulation, 0, 0);
+    // Payment day 31: November has 30 days, the last payment is in January.
+    expect(result.firstPaymentDate).toBe("2026-11-30");
+    expect(result.lastPaymentDate).toBe("2029-01-31");
+    expect(result.numberOfPayments).toBe(27);
+  });
+
+  it("falls back to 28 February for a last payment in February", () => {
+    const [loan] = loans();
+    const fixed = { ...loan.tracks[0], firstPaymentDate: "2020-01-30", endDate: "2027-02-28" };
+    const simulation = simulateExistingMortgage([{ ...loan, asOfDate: "2026-11-15", tracks: [fixed] }], market);
+    const result = track(simulation, 0, 0);
+    expect(result.firstPaymentDate).toBe("2026-11-30");
+    expect(result.lastPaymentDate).toBe("2027-02-28");
+  });
+});
