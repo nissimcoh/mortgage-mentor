@@ -429,7 +429,7 @@ Open [http://localhost:3000](http://localhost:3000). It redirects to the Hebrew 
 | `NEXT_PUBLIC_SITE_URL` | No | Build | Canonical site address for metadata, sitemap and share links. Defaults to the Vercel address. |
 | `ANTHROPIC_API_KEY` | No | Server only | Enables payoff-report reading. Without it the upload answers 503 and the rest of the site is unaffected. |
 | `PAYOFF_REPORT_MODEL` | No | Server only | Model override. Defaults to `claude-sonnet-5-5`. |
-| `PAYOFF_REPORT_DAILY_LIMIT` | No | Server only | Report reads per user per day (default 10, capped at 50) |
+| `PAYOFF_REPORT_DAILY_LIMIT` | No | Server only | Report reads per user per day (default 10; can only be lowered, the database caps it at 10) |
 | `PAYOFF_REPORT_SITE_DAILY_LIMIT` | No | Server only | Report reads for the whole site per day (default 100, capped at 1000) |
 
 **Never** add a Supabase service-role or secret key: the app does not use one, and Row Level Security is the enforcement boundary. Set a monthly spend limit on the Anthropic key in the Claude Console.

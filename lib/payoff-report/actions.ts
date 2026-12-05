@@ -24,6 +24,14 @@ export async function saveMyMortgage(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
 
+  // Server actions accept anything from the browser: the concurrency token
+  // must be the timestamp string the page was given, never an object or a
+  // filter fragment.
+  if (expectedUpdatedAt !== undefined &&
+      (typeof expectedUpdatedAt !== "string" || expectedUpdatedAt.length > 64 || !Number.isFinite(Date.parse(expectedUpdatedAt)))) {
+    return { ok: false, error: "invalid" };
+  }
+
   const valid = readSavedLoans(loans);
   if (valid === null || valid.length > 20 || valid.some(needsReportDate)) return { ok: false, error: "invalid" };
   const asOfDate = valid.map((loan) => loan.asOfDate).filter((date) => date !== null).sort().at(-1) ?? null;
