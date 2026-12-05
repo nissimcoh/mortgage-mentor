@@ -22,7 +22,7 @@ A bilingual (Hebrew/English) Israeli mortgage platform: build a mix on official 
 ![Supabase](https://img.shields.io/badge/Supabase-Auth%20%2B%20Postgres-3ecf8e?logo=supabase&logoColor=white)
 ![Claude API](https://img.shields.io/badge/Claude_API-document_reading-d97757?logo=anthropic&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-945%20passing-0f6e68?logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-952%20passing-0f6e68?logo=vitest&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="docs/images/home-he.jpg" alt="MortgageMentor home page in Hebrew: the headline, a strip with the Bank of Israel rate, prime, CPI change and expected inflation, and a live loan simulator with sliders for amount, term and rate" width="900" />
@@ -436,7 +436,7 @@ Open [http://localhost:3000](http://localhost:3000). It redirects to the Hebrew 
 
 ## Testing and quality
 
-- **945 unit, component and regression tests in 88 files** with [Vitest](https://vitest.dev). They run offline: network sources are replaced by real in-memory workbooks and recorded responses, and payoff-report tests use fictional fixtures only.
+- **952 unit, component and regression tests in 88 files** with [Vitest](https://vitest.dev). They run offline: network sources are replaced by real in-memory workbooks and recorded responses, and payoff-report tests use fictional fixtures only.
 - **Bank calibration:** every forecast product is compared month by month against Bank Leumi's public calculator. Government-bond tracks match exactly, and Makam and CPI-linked tracks are within ₪0.01 per month. See [`docs/CALIBRATION_TODO.md`](docs/CALIBRATION_TODO.md).
 - **Report pipeline tests** cover schema handling, page trimming, consistency checks, multi-file merging, existing-mortgage simulation, refinancing, the upload route and its daily limits.
 - **Database tests** for migrations, RLS policies, role management and the read quota in [`supabase/`](supabase/).
