@@ -11,6 +11,7 @@ import {
 import type { MortgageMilestone } from "@/lib/mortgage/milestones";
 import type { ScheduleBasis } from "@/lib/mortgage/schedule-certainty";
 import { remainingPaymentCounts } from "./checks";
+import { isResetPeriod } from "./confirm";
 import type { IsoDate, PayoffLoan, PayoffTrack } from "./types";
 
 /**
@@ -351,7 +352,10 @@ function simulateTrack(
       : buildVariableRateSpitzerSchedule({ loanAmount: startBalance, annualRatePercentPath: path, numberOfPayments: months });
   } else {
     kind = linked ? "variableLinked" : "variableUnlinked";
-    const period = anchor === "makam" ? 12 : variable!.resetFrequencyMonths ?? 60;
+    // Confirming requires a usable period; a saved or edited value of 0 or
+    // less would otherwise never advance the reset loops below.
+    const printed = variable!.resetFrequencyMonths;
+    const period = anchor === "makam" ? 12 : printed !== null && isResetPeriod(printed) ? printed : 60;
     // Payments up to and including the reset date are still at today's rate.
     const firstBlock = Math.max(monthsBetween(firstPaymentDate, variable!.nextResetDate!) + 1, 0);
     const curve = linked ? market.realZeroYieldsPercent : market.nominalZeroYieldsPercent;

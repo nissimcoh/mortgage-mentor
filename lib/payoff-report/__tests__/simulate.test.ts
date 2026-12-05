@@ -234,3 +234,15 @@ describe("payment dates near the end of the month", () => {
     expect(result.lastPaymentDate).toBe("2027-02-28");
   });
 });
+
+describe("unusable reset periods", () => {
+  it.each([0, -12, 0.5])("finishes with the default period for a reset of %s months", (reset) => {
+    const all = loans();
+    const variable = all[0].tracks[1];
+    const edited = { ...variable, variable: { ...variable.variable!, resetFrequencyMonths: reset } };
+    const changed = [{ ...all[0], tracks: [all[0].tracks[0], edited] }];
+    const withDefault = [{ ...all[0], tracks: [all[0].tracks[0], { ...variable, variable: { ...variable.variable!, resetFrequencyMonths: 60 } }] }];
+    expect(track(simulateExistingMortgage(changed, market), 0, 1).resetPayments)
+      .toEqual(track(simulateExistingMortgage(withDefault, market), 0, 1).resetPayments);
+  });
+});

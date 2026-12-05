@@ -22,7 +22,8 @@ export type PayoffConfirmField =
   | "principal"
   | "marginPercent"
   | "nextResetDate"
-  | "anchorSeries";
+  | "anchorSeries"
+  | "resetFrequencyMonths";
 
 export interface PayoffMissingField {
   trackIndex: number;
@@ -31,6 +32,11 @@ export interface PayoffMissingField {
 
 export function needsReportDate(loan: PayoffLoan): boolean {
   return !isPayoffDate(loan.asOfDate) && loan.tracks.some((track) => track.status === "active");
+}
+
+/** A usable reset period: whole months, from one month to 30 years. */
+export function isResetPeriod(months: number): boolean {
+  return Number.isInteger(months) && months >= 1 && months <= 360;
 }
 
 export function missingTrackFields(track: PayoffTrack): PayoffConfirmField[] {
@@ -47,6 +53,10 @@ export function missingTrackFields(track: PayoffTrack): PayoffConfirmField[] {
     if (track.variable?.marginPercent == null) missing.push("marginPercent");
     if (track.variable?.nextResetDate == null) missing.push("nextResetDate");
     if (track.variable?.anchorSeries == null) missing.push("anchorSeries");
+    // Optional (60 months when not printed), but a value that is printed
+    // must be a whole number of months between resets.
+    const reset = track.variable?.resetFrequencyMonths ?? null;
+    if (reset !== null && !isResetPeriod(reset)) missing.push("resetFrequencyMonths");
   }
   return missing;
 }

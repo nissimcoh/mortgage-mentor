@@ -685,6 +685,7 @@ function TrackFields({
           <NumberField
             label={labels.fields.resetFrequencyMonths}
             value={variable.resetFrequencyMonths}
+            missing={isMissing("resetFrequencyMonths") ? labels.missingField : null}
             onChange={(value) =>
               onChange((current) =>
                 withAnchorSuggestion({ ...current, variable: { ...(current.variable ?? variable), resetFrequencyMonths: value } }),

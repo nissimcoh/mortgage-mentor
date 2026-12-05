@@ -45,6 +45,16 @@ describe("missingTrackFields", () => {
     ]);
   });
 
+  it("asks again for a printed reset period that is not whole months", () => {
+    const track = file().loans[0].tracks[1];
+    for (const months of [0, -12, 0.5, 1000]) {
+      expect(missingTrackFields({ ...track, variable: { ...track.variable!, resetFrequencyMonths: months } }))
+        .toContain("resetFrequencyMonths");
+    }
+    expect(missingTrackFields({ ...track, variable: { ...track.variable!, resetFrequencyMonths: null } }))
+      .not.toContain("resetFrequencyMonths");
+  });
+
   it("locates missing fields by track", () => {
     expect(missingLoanFields(file().loans[0])).toEqual([
       { trackIndex: 1, field: "anchorSeries" },
