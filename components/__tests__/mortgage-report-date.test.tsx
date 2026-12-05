@@ -9,7 +9,8 @@ import MyMortgage from "../MyMortgage";
 import { button, click, mount, type, unmount } from "./dom-helpers";
 
 const save = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/payoff-report/actions", () => ({ saveMyMortgage: save, deleteMyMortgage: vi.fn() }));
+const remove = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/payoff-report/actions", () => ({ saveMyMortgage: save, deleteMyMortgage: remove }));
 vi.mock("@/lib/scenarios/comparison-actions", () => ({ loadComparisonPayments: vi.fn() }));
 const labels = he.payoffPage;
 const market = { boiRatePercent: 3, nominalZeroYieldsPercent: [], realZeroYieldsPercent: [], expectedCpiIndex: [] };
@@ -135,4 +136,44 @@ it("edits the saved mortgage in place, without a report reader", async () => {
   expect(save).toHaveBeenCalledWith(expect.any(Array), "2026-06-01T00:00:00Z");
   expect(document.querySelector("#existing-forecast-heading")).not.toBeNull();
   expect(document.querySelector("#payoff-files-heading")).toBeNull();
+});
+
+it("cancels reads still in flight when the page is left", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const signals: AbortSignal[] = [];
+  const fetch = vi.fn((_url: string, init: RequestInit) => {
+    signals.push(init.signal!);
+    return new Promise(() => {}); // never answers: the read is still in flight
+  });
+  vi.stubGlobal("fetch", fetch);
+  await mount(<MyMortgage {...props} initialSaved={null} readingAvailable />);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const pdf = new File(["pdf"], "report.pdf", { type: "application/pdf" });
+  Object.defineProperty(pdf, "arrayBuffer", { value: async () => new TextEncoder().encode("pdf").buffer });
+  Object.defineProperty(input, "files", { value: [pdf] });
+  await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  expect(signals[0].aborted).toBe(false);
+  await unmount();
+  expect(signals[0].aborted).toBe(true);
+});
+
+it("shows a refresh message, not a retry, when the saved mortgage changed elsewhere", async () => {
+  save.mockResolvedValue({ ok: false, error: "changed" });
+  Element.prototype.scrollIntoView = vi.fn();
+  await mount(<MyMortgage {...props} initialSaved={{ loans: fixture().loans, updatedAt: "2026-11-26T11:23:34Z" }} readingAvailable />);
+  await click(button(labels.editSaved));
+  await click(button(labels.confirmButton));
+  await click(button(labels.saveReplaceButton));
+  expect(save).toHaveBeenCalledWith(expect.any(Array), "2026-11-26T11:23:34Z");
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(labels.repairDateChanged);
+});
+
+it("recovers from a delete that never reached the server", async () => {
+  remove.mockRejectedValue(new TypeError("Failed to fetch"));
+  await mount(<MyMortgage {...props} initialSaved={{ loans: fixture().loans, updatedAt: "2026-11-26T11:23:34Z" }} readingAvailable />);
+  await click(button(labels.deleteSaved));
+  await click(button(labels.deleteConfirm));
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(labels.saveError);
+  expect(button(labels.deleteSaved).disabled).toBe(false);
 });

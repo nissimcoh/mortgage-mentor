@@ -69,7 +69,9 @@ export default function MyMortgage({
       return;
     }
     setDeleteStep("deleting");
-    const result = await deleteMyMortgage();
+    // A dropped connection rejects the action; without the catch the button
+    // would stay disabled on "deleting" until the page is reloaded.
+    const result = await deleteMyMortgage().catch(() => ({ ok: false as const, error: "failed" }));
     if (!result.ok) {
       setDeleteStep("error");
       return;

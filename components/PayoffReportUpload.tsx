@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { legalLabels } from "@/lib/legal/labels";
 import type { Dictionary } from "@/app/[locale]/dictionaries";
@@ -48,11 +48,11 @@ type ReadResult =
   | { ok: true; file: PayoffReportFile; issues: unknown[] }
   | { ok: false; error: string };
 
-async function readReport(source: File): Promise<ReadResult> {
+async function readReport(source: File, signal: AbortSignal): Promise<ReadResult> {
   const body = new FormData();
   body.set("file", source);
   try {
-    const response = await fetch("/api/payoff-report", { method: "POST", body });
+    const response = await fetch("/api/payoff-report", { method: "POST", body, signal });
     const json = (await response.json().catch(() => null)) as ReadResult | null;
     if (json && json.ok) return json;
     return { ok: false, error: json && !json.ok ? json.error : "generic" };
@@ -105,6 +105,12 @@ export default function PayoffReportUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
   const fileByDigest = useRef(new Map<string, string>());
+  const readers = useRef(new Set<AbortController>());
+  // Leaving the page cancels reads still in flight.
+  useEffect(() => {
+    const inFlight = readers.current;
+    return () => inFlight.forEach((controller) => controller.abort());
+  }, []);
 
   const errorText = (code: string) =>
     labels.errors[code as keyof Labels["errors"]] ?? labels.errors.generic;
@@ -140,7 +146,13 @@ export default function PayoffReportUpload({
         fileByDigest.current.set(digest, id);
       }
     }
-    const result = await readReport(source);
+    // Leaving the page cancels the read; the server passes the cancellation
+    // on to the model call, so an abandoned report isn't read in full.
+    const controller = new AbortController();
+    readers.current.add(controller);
+    const result = await readReport(source, controller.signal);
+    readers.current.delete(controller);
+    if (controller.signal.aborted) return;
     setUpload(
       id,
       result.ok
@@ -401,7 +413,8 @@ export default function PayoffReportUpload({
           </div>
           {typeof saveState === "object" && (
             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {saveState.error === "unauthenticated" ? labels.errors.unauthenticated : labels.saveError}
+              {saveState.error === "unauthenticated" ? labels.errors.unauthenticated
+                : saveState.error === "changed" ? labels.repairDateChanged : labels.saveError}
             </p>
           )}
           {confirmed && (
