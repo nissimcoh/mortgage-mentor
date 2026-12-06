@@ -810,7 +810,7 @@
     "resetEvery5Years": "Every 5 years",
     "resetEvery7Years": "Every 7 years",
     "resetEvery10Years": "Every 10 years",
-    "selectFrequencyFirst": "Choose a reset frequency first",
+    "selectFrequencyFirst": "Pick a frequency first",
     "governmentBondHelp": "The rate remains fixed until the reset date and then updates according to a government-bond anchor. The principal is not CPI-linked.",
     "makamHelp": "The rate updates annually according to the Makam anchor plus the contractual margin. The principal is not CPI-linked. The offered rate is held for the first year; subsequent payments are forecast from the one-year nominal zero curve. The displayed Makam observation is reference data, not the forecast spread baseline.",
     "makamAnchorLabel": "Makam anchor",

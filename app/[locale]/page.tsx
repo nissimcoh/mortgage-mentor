@@ -129,8 +129,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </div>
       </section>
 
-      <MortgageStory locale={locale} labels={t} />
-
       <section id="market" className="scroll-mt-16 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <Suspense fallback={<MarketSnapshotSkeleton labels={dict.market} eyebrow={t.marketEyebrow} />}>
@@ -187,6 +185,10 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </ul>
         </div>
       </section>
+
+      {/* Below the content people come for: the long scroll-driven story
+          reads as the end of the page, so visitors used to stop at it. */}
+      <MortgageStory locale={locale} labels={t} />
 
       <section aria-labelledby="tools-title" className="bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">

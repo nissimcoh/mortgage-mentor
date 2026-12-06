@@ -84,7 +84,8 @@ export default function LanguageSwitcher({ queryString }: { queryString: string 
         className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] text-slate-600 transition-colors hover:bg-black/5 hover:text-slate-900"
       >
         <Icon name="globe" size={17} />
-        <span lang={currentLocale}>{localeLabels[currentLocale]}</span>
+        {/* Narrow phones: the globe alone, so the site name keeps its room. */}
+        <span lang={currentLocale} className="max-[379px]:sr-only">{localeLabels[currentLocale]}</span>
         <Icon name="chevron" size={11} strokeWidth={2.2} className={`hidden text-slate-400 transition-transform sm:block ${open ? "-rotate-90" : "rotate-90"}`} />
       </button>
 

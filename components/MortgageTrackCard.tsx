@@ -303,7 +303,7 @@ export default function MortgageTrackCard({
         value={draft.years}
         disabled={termDisabled}
         onChange={(event) => onChange("years", event.target.value)}
-        className={fieldClass}
+        className={`${fieldClass} truncate`}
       >
         <option value="" disabled>
           {termDisabled

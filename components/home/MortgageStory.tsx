@@ -87,13 +87,14 @@ export default function MortgageStory({ locale, labels }: { locale: Locale; labe
   const beatIndex = starts.reduce((active, start, index) => (year >= start ? index : active), 0);
 
   return (
+    <>
     <section ref={sectionRef} aria-labelledby="story-title" className="story" style={{ height: "calc(100svh * 4)" }}>
       <div className="story-stage">
         <div className="mx-auto grid h-full w-full max-w-6xl content-center gap-6 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
           <div className="flex flex-col justify-center">
             <p className="text-sm font-semibold text-[#6fd6bd]">{labels.storyEyebrow}</p>
-            <h2 id="story-title" className="mt-2 whitespace-pre-line text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl">{labels.storyTitle}</h2>
-            <p className="mt-3 max-w-md text-sm leading-6 text-white/55 sm:text-base">{labels.storyIntro}</p>
+            <h2 id="story-title" className="mt-2 whitespace-pre-line text-4xl font-semibold leading-[1.05] tracking-tight text-white max-md:[@media(max-height:720px)]:text-3xl sm:text-6xl">{labels.storyTitle}</h2>
+            <p className="mt-3 max-w-md text-sm leading-6 text-white/55 max-md:[@media(max-height:780px)]:hidden sm:text-base">{labels.storyIntro}</p>
 
             {/* All beats stay in the document; only one is visible at a time. */}
             <ol className="relative mt-6 grid sm:mt-10">
@@ -122,7 +123,7 @@ export default function MortgageStory({ locale, labels }: { locale: Locale; labe
 
             <div dir="ltr" className="mt-4">
               <div className="relative">
-              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-40 w-full sm:h-64" role="img" aria-label={labels.storyChartLabel}>
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-40 w-full max-md:[@media(max-height:720px)]:h-28 sm:h-64" role="img" aria-label={labels.storyChartLabel}>
                 <defs>
                   <linearGradient id="story-fill" x1="0" x2="0" y1="0" y2="1">
                     <stop offset="0%" stopColor="#2fb89d" stopOpacity=".5" />
@@ -143,7 +144,7 @@ export default function MortgageStory({ locale, labels }: { locale: Locale; labe
               <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-white/40"><span>0</span><span>10</span><span>20</span><span>30</span></div>
             </div>
 
-            <div className="mt-5 sm:mt-7">
+            <div className="mt-5 max-md:[@media(max-height:660px)]:hidden sm:mt-7">
               <div className="flex items-baseline justify-between text-xs text-white/55 sm:text-sm">
                 <span>{labels.storySplit}</span>
                 <span>{labels.storyInterestPaid}: <bdi className="font-semibold tabular-nums text-white">{running(point.interestPaid)}</bdi></span>
@@ -161,11 +162,19 @@ export default function MortgageStory({ locale, labels }: { locale: Locale; labe
         </div>
 
         <Link href={`/${locale}/calculator`}
-          className={`story-cta transition-[opacity,transform] duration-500 ${beatIndex === beats.length - 1 ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
+          className={`story-cta transition-[opacity,transform] duration-500 max-md:hidden ${beatIndex === beats.length - 1 ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
           tabIndex={beatIndex === beats.length - 1 ? 0 : -1}>
           {labels.storyCta}
         </Link>
       </div>
     </section>
+    {/* On phones the stage has no room for the button without covering the
+        chart, so it follows the story instead of floating over it. */}
+    <div className="bg-black pb-14 pt-2 text-center md:hidden">
+      <Link href={`/${locale}/calculator`} className="inline-flex min-h-11 items-center rounded-full bg-white px-6 text-[15px] font-medium text-black">
+        {labels.storyCta}
+      </Link>
+    </div>
+    </>
   );
 }

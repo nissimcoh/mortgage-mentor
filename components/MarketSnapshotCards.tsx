@@ -110,7 +110,7 @@ export default function MarketSnapshotCards({ snapshot, curve, labels, locale, e
               <h3 className="text-[13px] font-medium leading-5 text-slate-500 sm:text-[15px]">{tile.label}</h3>
               <span className="mt-1.5"><StatusDot live={tile.live} stale={tile.stale} fallback={tile.fallback} labels={labels} /></span>
             </div>
-            <p className="mt-3 text-4xl font-semibold leading-none tracking-tight tabular-nums text-slate-900 sm:text-6xl"><bdi>{tile.value}</bdi></p>
+            <p className="mt-3 text-4xl max-[379px]:text-3xl font-semibold leading-none tracking-tight tabular-nums text-slate-900 sm:text-6xl"><bdi>{tile.value}</bdi></p>
             {tile.trend && <Sparkline points={tile.trend} caption={labels.expectedCpiTrend} format={(rate) => percent.format(rate)} />}
             <p className="mt-auto pt-2 text-xs leading-5 text-slate-500">{tile.detail}</p>
           </article>

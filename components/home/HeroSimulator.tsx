@@ -84,7 +84,7 @@ export default function HeroSimulator({ locale, labels }: { locale: Locale; labe
 
   return (
     <div className="sim-stage">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
         <div className="flex flex-col">
           <p className="text-sm font-semibold text-accent">{labels.simEyebrow}</p>
           <h2 className="mt-2 text-3xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-4xl">{labels.simTitle}</h2>
@@ -103,8 +103,8 @@ export default function HeroSimulator({ locale, labels }: { locale: Locale; labe
             <bdi>{money.format(Math.round(story.monthlyPayment))}</bdi>
           </p>
 
-          <div className="mt-7 flex items-end justify-between gap-3">
-            <div>
+          <div className="mt-7 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+            <div className="min-w-[10rem] flex-1">
               <p className="text-sm font-semibold text-slate-900">{labels.simChartTitle}</p>
               <p className="mt-0.5 text-xs text-slate-500">
                 {scrubTitle}
