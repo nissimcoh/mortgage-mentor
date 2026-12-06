@@ -5,7 +5,7 @@ import { locales, type Locale } from "@/lib/i18n/config";
  * Set NEXT_PUBLIC_SITE_URL when the site moves to its own domain; until then
  * it is the production Vercel domain.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mortgage-mentor-fawn.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mashkanta-mentor.vercel.app").replace(/\/+$/, "");
 
 /** Public, indexable routes (relative to a locale). Signed-in pages are excluded. */
 export const PUBLIC_ROUTES = ["", "/calculator", "/learn", "/privacy", "/terms", "/accessibility"] as const;

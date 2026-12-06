@@ -10,7 +10,7 @@ A bilingual (Hebrew/English) Israeli mortgage platform: build a mix on official 
 
 <p dir="rtl"><b>מבינים את המספרים. מתכננים את המשכנתא.</b><br />פלטפורמת משכנתאות בעברית ובאנגלית: בונים תמהיל על תחזיות בנק ישראל, מעלים דוח יתרות לסילוק כדי לראות את המשכנתא הקיימת חודש אחר חודש, ובודקים אם מחזור משתלם.</p>
 
-[**Live app →**](https://mortgage-mentor-fawn.vercel.app/he)
+[**Live app →**](https://mashkanta-mentor.vercel.app/he)
 &nbsp;·&nbsp;
 [Documentation](#further-documentation)
 &nbsp;·&nbsp;
