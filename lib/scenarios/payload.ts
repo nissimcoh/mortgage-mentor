@@ -82,7 +82,7 @@ export function coerceTrackDraftFromUnknown(
 
 /**
  * Structural validation of a whole input_payload: right shape, right
- * schema version, track count within the product's existing [1,5] bound.
+ * schema version, track count within the product's [1, MAX_TRACKS] bound.
  * Used both when saving (the browser-submitted payload) and when opening
  * a stored scenario (the row's input_payload column) — neither is ever
  * trusted as already well-formed.

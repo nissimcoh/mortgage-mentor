@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import heDict from "../../../app/[locale]/dictionaries/he.json";
 import enDict from "../../../app/[locale]/dictionaries/en.json";
+import { BRAND_NAME, BRAND_NAME_HE, brandName } from "@/lib/brand";
 
 describe("app-shell navigation labels", () => {
   it("has every nav label, non-empty, in both locales", () => {
@@ -60,9 +61,12 @@ describe("app-shell navigation labels", () => {
     }
   });
 
-  it("only shows a localized Hebrew app name for the Hebrew locale", () => {
-    expect(heDict.nav.appNameLocalized).toBe("מנטור משכנתא");
-    expect(enDict.nav.appNameLocalized).toBe("");
+  it("names the site in Hebrew on Hebrew pages and in English on English pages", () => {
+    expect(heDict.nav.appName).toBe(BRAND_NAME_HE);
+    expect(heDict.metadata.title.startsWith(BRAND_NAME_HE)).toBe(true);
+    expect(enDict.nav.appName).toBe(BRAND_NAME);
+    expect(brandName("he")).toBe(BRAND_NAME_HE);
+    expect(brandName("en")).toBe(BRAND_NAME);
   });
 });
 

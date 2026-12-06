@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { brandName } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   const dict = await getDictionary(locale);
   return {
-    title: `${dict.nav.signIn} | ${BRAND_NAME}`,
+    title: `${dict.nav.signIn} | ${brandName(locale)}`,
     description: dict.signinPage.intro,
   };
 }

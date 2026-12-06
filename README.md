@@ -40,7 +40,7 @@ MortgageMentor answers both with the inputs Israeli banks are required to use: t
 | Stage | What MortgageMentor does |
 | --- | --- |
 | **Learn** | Six topic cards, a 44-term glossary and the Bank of Israel rules, in plain language |
-| **Plan** | A calculator for mixes of up to five tracks, with month-by-month forecasts, a stability index and stress tests |
+| **Plan** | A calculator for mixes of up to eight tracks, with month-by-month forecasts, a stability index and stress tests |
 | **Compare** | Save scenarios and compare two or three side by side, from each scenario's pinned market data |
 | **Own** | Upload a bank payoff report (דוח יתרות לסילוק): it is read, checked and turned into a forecast of your existing mortgage |
 | **Decide** | Compare your mortgage with any saved mix, fees included, with the saving and the break-even point |
@@ -95,7 +95,7 @@ Calculating, learning and comparing work without an account. Saving and reading 
 
 ### Calculator
 
-- **Up to five tracks in a mix, six track types:** fixed unlinked (קל״צ), prime, variable unlinked anchored to government bonds (2 to 10-year resets), variable unlinked anchored to the annual Makam, fixed CPI-linked, and variable CPI-linked (5-year reset).
+- **Up to eight tracks in a mix, six track types:** fixed unlinked (קל״צ), prime, variable unlinked anchored to government bonds (2 to 10-year resets), variable unlinked anchored to the annual Makam, fixed CPI-linked, and variable CPI-linked (5-year reset).
 - **Spitzer and equal-principal** repayment, nominal or effective annual rate input.
 - **Three forecast modes per track:** the official Bank of Israel forecast (default), a constant current rate, or a stress test that shifts rates and/or inflation.
 - **Live feedback while you type:** each complete track shows its first payment, and a running total stays next to Calculate.

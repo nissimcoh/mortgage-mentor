@@ -84,7 +84,7 @@ function isSupportedRepaymentMethod(
 }
 
 export const MIN_TRACKS = 1;
-export const MAX_TRACKS = 5;
+export const MAX_TRACKS = 8;
 export const MIN_YEARS = 1;
 export const MAX_YEARS = 30;
 

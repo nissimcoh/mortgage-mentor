@@ -32,7 +32,7 @@ export default function ShareImageFrame({ locale, title, subtitle, note, created
         </div>
         <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
           <BrandMark className="h-10 w-10" />
-          <span dir="ltr" className="text-xl font-semibold tracking-tight">{siteName}</span>
+          <span dir="auto" className="text-xl font-semibold tracking-tight">{siteName}</span>
         </div>
       </header>
       <div className="mt-8">{children}</div>

@@ -57,11 +57,11 @@ export default function AppHeader({ locale, labels, accountMenu }: AppHeaderProp
       <div className="mx-auto grid h-12 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr]">
         <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2 justify-self-start">
           <BrandMark className="h-7 w-7 shrink-0" />
-          {/* Latin wordmark: LTR so any truncation clips its end. */}
-          <span dir="ltr" className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
+          {/* dir="auto": the Hebrew name reads RTL, the Latin one LTR, and
+              truncation clips the end of either. */}
+          <span dir="auto" className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
             {labels.appName}
           </span>
-          {labels.appNameLocalized && <span className="sr-only">{labels.appNameLocalized}</span>}
         </Link>
 
         <nav

@@ -73,7 +73,6 @@
   },
   "nav": {
     "appName": "MortgageMentor",
-    "appNameLocalized": "",
     "ariaLabel": "Main navigation",
     "home": "Home",
     "calculator": "Calculator",
@@ -177,7 +176,7 @@
     "highlightsTitle": "Everything you need to understand a mortgage offer.",
     "highlights": [
       {
-        "title": "Up to five tracks in a mix",
+        "title": "Up to eight tracks in a mix",
         "body": "Fixed unlinked, prime, fixed CPI-linked, variable linked and unlinked, and Makam. Each track has its own amount, term and rate."
       },
       {

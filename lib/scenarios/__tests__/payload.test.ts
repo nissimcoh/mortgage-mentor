@@ -132,7 +132,7 @@ function validRawTrack(overrides?: Record<string, unknown>) {
 }
 
 describe("validateInputPayload", () => {
-  it("accepts a well-formed payload with 1-5 tracks", () => {
+  it("accepts a well-formed payload with 1-8 tracks", () => {
     const payload = validateInputPayload({
       schemaVersion: 1,
       tracks: [validRawTrack()],
@@ -140,12 +140,12 @@ describe("validateInputPayload", () => {
     expect(payload).not.toBeNull();
     expect(payload!.tracks).toHaveLength(1);
 
-    const fiveTracks = validateInputPayload({
+    const eightTracks = validateInputPayload({
       schemaVersion: 1,
-      tracks: [1, 2, 3, 4, 5].map(() => validRawTrack()),
+      tracks: Array.from({ length: 8 }, () => validRawTrack()),
     });
-    expect(fiveTracks).not.toBeNull();
-    expect(fiveTracks!.tracks).toHaveLength(5);
+    expect(eightTracks).not.toBeNull();
+    expect(eightTracks!.tracks).toHaveLength(8);
   });
 
   it("rejects a wrong or missing schemaVersion", () => {
@@ -168,12 +168,12 @@ describe("validateInputPayload", () => {
     expect(validateInputPayload({ schemaVersion: 1, tracks: [] })).toBeNull();
   });
 
-  it("rejects more than the product's 5-track maximum", () => {
-    const sixTracks = validateInputPayload({
+  it("rejects more than the product's 8-track maximum", () => {
+    const nineTracks = validateInputPayload({
       schemaVersion: 1,
-      tracks: [1, 2, 3, 4, 5, 6].map(() => validRawTrack()),
+      tracks: Array.from({ length: 9 }, () => validRawTrack()),
     });
-    expect(sixTracks).toBeNull();
+    expect(nineTracks).toBeNull();
   });
 });
 

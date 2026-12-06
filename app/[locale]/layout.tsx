@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { brandName } from "@/lib/brand";
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
 import { notFound } from "next/navigation";
@@ -50,7 +50,7 @@ export async function generateMetadata({
     // Link previews in WhatsApp, iMessage, Slack and social networks.
     openGraph: {
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandName(locale),
       locale: locale === "he" ? "he_IL" : "en_US",
       title: dict.metadata.title,
       description: dict.metadata.description,

@@ -12,7 +12,7 @@ function serialized() {
 
 it("rejects empty, excessive, wrong-typed and oversized draft data", () => {
   const saved = serialized();
-  for (const tracks of [[], Array(6).fill(saved.tracks[0]), [{ ...saved.tracks[0], amount: 123 }], [{ ...saved.tracks[0], amount: "1".repeat(201) }]]) {
+  for (const tracks of [[], Array(9).fill(saved.tracks[0]), [{ ...saved.tracks[0], amount: 123 }], [{ ...saved.tracks[0], amount: "1".repeat(201) }]]) {
     expect(parseCalculatorDraft(JSON.stringify({ ...saved, tracks }))).toBeNull();
   }
   expect(parseCalculatorDraft(" ".repeat(64001))).toBeNull();

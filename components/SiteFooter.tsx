@@ -15,7 +15,7 @@ export default function SiteFooter({ locale, nav }: { locale: Locale; nav: Dicti
           <div>
             <Link href={`/${locale}`} className="inline-flex items-center gap-2 text-slate-900">
               <BrandMark className="h-6 w-6" />
-              <span dir="ltr" className="text-sm font-semibold tracking-tight">{nav.appName}</span>
+              <span dir="auto" className="text-sm font-semibold tracking-tight">{nav.appName}</span>
             </Link>
             <p className="mt-3 max-w-sm">{text.note}</p>
           </div>
@@ -38,7 +38,7 @@ export default function SiteFooter({ locale, nav }: { locale: Locale; nav: Dicti
           </nav>
         </div>
         <p className="mt-8 border-t border-black/[.07] pt-5 text-xs text-slate-500">
-          <span dir="ltr">© {nav.appName}</span> · {nav.footerSources}
+          <span>© <bdi>{nav.appName}</bdi></span> · {nav.footerSources}
         </p>
       </div>
     </footer>

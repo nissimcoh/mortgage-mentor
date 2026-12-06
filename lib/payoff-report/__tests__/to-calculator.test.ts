@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_TRACKS } from "@/lib/mortgage/scenario-form";
 import { prepareForConfirm } from "../confirm";
 import { parsePayoffReportFile } from "../parse";
 import { currentMixHref, longestRemainingMonths, newMixHref } from "../to-calculator";
@@ -88,7 +89,7 @@ describe("currentMixHref", () => {
 
   it("gives up rather than drop tracks when there are more than the calculator holds", () => {
     const many = loans();
-    many[0].tracks = [...many[0].tracks, ...many[0].tracks.slice(0, 2), ...many[0].tracks.slice(0, 2)];
+    while (many[0].tracks.length <= MAX_TRACKS) many[0].tracks = [...many[0].tracks, many[0].tracks[0]];
     expect(currentMixHref("he", many)).toBeNull();
   });
 

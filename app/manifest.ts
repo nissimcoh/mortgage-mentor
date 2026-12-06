@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 /** Lets Android and desktop browsers install the site with its own icon and colors. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${BRAND_NAME} — ${BRAND_NAME_HE}`,
-    short_name: BRAND_NAME,
+    name: `${BRAND_NAME_HE} — ${BRAND_NAME}`,
+    short_name: BRAND_NAME_HE,
     description: "סימולטור משכנתאות: תמהיל, תחזית החזר ולוח סילוקין.",
     lang: "he",
     dir: "rtl",

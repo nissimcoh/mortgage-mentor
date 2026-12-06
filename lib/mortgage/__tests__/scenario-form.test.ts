@@ -622,7 +622,7 @@ describe("URL parsing", () => {
     for (let index = 1; index <= 9; index++) {
       params.set(`track${index}Amount`, "100000");
     }
-    expect(parseTracksFromQuery(params)).toHaveLength(5);
+    expect(parseTracksFromQuery(params)).toHaveLength(8);
   });
 });
 

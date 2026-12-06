@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, BRAND_NAME_HE, brandName } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -96,8 +96,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: BRAND_NAME,
-    alternateName: dict.metadata.applicationName,
+    name: brandName(locale),
+    alternateName: locale === "he" ? BRAND_NAME : BRAND_NAME_HE,
     url: `${SITE_URL}/${locale}`,
     description: dict.metadata.description,
     inLanguage: locale,
@@ -145,11 +145,11 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <FeatureText icon={FEATURE_ICONS[0]} feature={mixFeature} large />
               <div aria-hidden="true" className="mt-8">
                 <div className="flex h-12 gap-1 overflow-hidden rounded-2xl">
-                  {[34, 26, 18, 12, 10].map((share, index) => (
+                  {[24, 18, 14, 12, 10, 9, 7, 6].map((share, index) => (
                     <span key={index} className="mm-grow h-full ltr:origin-left rtl:origin-right" style={{ width: `${share}%`, backgroundColor: TRACK_COLORS[index] }} />
                   ))}
                 </div>
-                <div className="mt-2 flex justify-between text-[11px] tabular-nums text-slate-400"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <div className="mt-2 flex justify-between text-[11px] tabular-nums text-slate-400">{TRACK_COLORS.map((_, index) => <span key={index}>{index + 1}</span>)}</div>
               </div>
             </li>
             <li className="bento bento-dark mm-scroll-reveal lg:col-span-5">
