@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 // dictionary module out of the client bundle.
 import type { Dictionary } from "@/app/[locale]/dictionaries";
 import AppHeader from "./AppHeader";
+import AuthErrorRedirect from "./AuthErrorRedirect";
 import BottomNav from "./BottomNav";
 import SiteFooter from "./SiteFooter";
 
@@ -30,6 +31,7 @@ export default function AppShell({
 }: AppShellProps) {
   return (
     <>
+      <AuthErrorRedirect locale={locale} />
       <AppHeader locale={locale} labels={nav} accountMenu={accountMenu} />
       <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">{children}<SiteFooter locale={locale} nav={nav} /></div>
       <BottomNav locale={locale} labels={nav} />

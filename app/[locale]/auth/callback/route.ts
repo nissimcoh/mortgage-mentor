@@ -31,19 +31,35 @@ export async function GET(
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
+  // Set when Google or Supabase reports a failure instead of sending a code
+  // (also forwarded here by AuthErrorRedirect when Supabase falls back to
+  // the Site URL), so the reason reaches the server logs.
+  const providerError = searchParams.get("error");
 
   const supabase = await createClient();
 
   let verified = false;
+  let failure: string | null = null;
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({
       type,
       token_hash: tokenHash,
     });
     verified = !error;
+    if (error) failure = `verifyOtp: ${error.message}`;
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     verified = !error;
+    if (error) failure = `exchangeCodeForSession: ${error.message}`;
+  } else if (providerError) {
+    failure = `provider: ${providerError} ${searchParams.get("error_code") ?? ""} ${searchParams.get("error_description") ?? ""}`;
+  } else {
+    failure = "no code or token in callback";
+  }
+
+  if (!verified) {
+    // Never log the code or token itself, only the reason.
+    console.error(`[auth/callback] sign-in failed: ${(failure ?? "unknown").slice(0, 300)}`);
   }
 
   const redirectUrl = new URL(
