@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next.js internals, API routes, and any path with a file extension
+  // Skip Next.js internals, Vercel's own routes (Web Analytics), API routes, and any path with a file extension
   // (static assets, favicon, images, fonts, etc.)
-  matcher: ["/((?!_next|api|.*\\..*).*)"],
+  matcher: ["/((?!_next|_vercel|api|.*\\..*).*)"],
 };

@@ -4,6 +4,7 @@ import { Heebo } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getDirection, isValidLocale, locales } from "@/lib/i18n/config";
 import AppShell from "@/components/AppShell";
+import SiteAnalytics from "@/components/SiteAnalytics";
 import { SITE_URL } from "@/lib/site";
 import { getDictionary } from "./dictionaries";
 import "../globals.css";
@@ -93,6 +94,7 @@ export default async function LocaleLayout({
         <AppShell locale={locale} nav={dict.nav} accountMenu={dict.accountMenu}>
           {children}
         </AppShell>
+        <SiteAnalytics />
       </body>
     </html>
   );
