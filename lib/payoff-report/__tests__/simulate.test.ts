@@ -246,3 +246,21 @@ describe("unusable reset periods", () => {
       .toEqual(track(simulateExistingMortgage(withDefault, market), 0, 1).resetPayments);
   });
 });
+
+it("does not bill February twice on a month-end report for a 31st payment", () => {
+  const [loan] = loans();
+  const fixed = { ...loan.tracks[0], firstPaymentDate: "2021-01-31", endDate: "2027-05-31", annualRatePercent: 0 };
+  const result = simulateExistingMortgage([{ ...loan, asOfDate: "2027-02-28", tracks: [fixed] }], market);
+  expect(result.tracks[0]).toMatchObject({ numberOfPayments: 3, firstPaymentDate: "2027-03-31", totalPayment: 150000 });
+});
+
+it.each(["cpi", "unlinked"] as const)("honours equal principal across variable resets (%s)", linkage => {
+  const [loan] = loans();
+  const variable = { ...loan.tracks[1], linkage, repaymentMethod: "equalPrincipal" as const };
+  const result = simulateExistingMortgage([{ ...loan, tracks: [variable] }], flatMarket(5, 4, 0));
+  const { startBalance, numberOfPayments, schedule } = result.tracks[0];
+  for (const index of [0, 29, 30]) {
+    expect(schedule[index].principalPayment).toBeCloseTo(startBalance / numberOfPayments, 2);
+  }
+  expect(schedule.at(-1)?.remainingBalance).toBe(0);
+});

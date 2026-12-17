@@ -16,9 +16,15 @@ export function fillTemplate(template: string, values: Record<string, string | n
  * can revert instead of silently storing garbage.
  */
 export function parseNumberInput(text: string): number | null | undefined {
-  const cleaned = text.replace(/[,\s%₪]/g, "");
-  if (cleaned === "") return null;
-  return /^-?\d+(\.\d+)?$/.test(cleaned) ? Number(cleaned) : undefined;
+  if (!text.trim()) return null;
+  const cleaned = text.trim().replace(/^₪\s*|\s*[₪%]$/g, "");
+  // An Israeli keyboard may produce a decimal comma. Only strip commas
+  // from well-formed thousands groups, never turn 4,5 into 45.
+  const grouped = /^-?\d{1,3}(?:[,\s]\d{3})+(?:\.\d+)?$/.test(cleaned);
+  const normalized = grouped ? cleaned.replace(/[,\s]/g, "") : cleaned.replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return undefined;
+  const number = Number(normalized);
+  return Math.abs(number) <= Number.MAX_SAFE_INTEGER ? number : undefined;
 }
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();

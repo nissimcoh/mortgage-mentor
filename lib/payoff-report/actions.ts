@@ -1,8 +1,8 @@
 "use server";
 
 import { createClient } from "../supabase/server";
-import { readSavedLoans } from "./saved";
-import { needsReportDate } from "./confirm";
+import { parsePayoffReportFile } from "./parse";
+import { needsReportDate, missingLoanFields } from "./confirm";
 
 /**
  * Save and delete the signed-in user's current mortgage (the loans
@@ -32,8 +32,16 @@ export async function saveMyMortgage(
     return { ok: false, error: "invalid" };
   }
 
-  const valid = readSavedLoans(loans);
-  if (valid === null || valid.length > 20 || valid.some(needsReportDate)) return { ok: false, error: "invalid" };
+  if (!Array.isArray(loans) || loans.length > 20 ||
+      loans.some(loan => !Array.isArray(loan?.tracks) || loan.tracks.length > 100)) {
+    return { ok: false, error: "invalid" };
+  }
+  const parsed = parsePayoffReportFile({ loans }, "confirmed", "confirmed");
+  if (!parsed.ok || parsed.issues.length) return { ok: false, error: "invalid" };
+  const valid = parsed.file.loans;
+  if (valid.some(loan => needsReportDate(loan) || missingLoanFields(loan).length)) {
+    return { ok: false, error: "invalid" };
+  }
   const asOfDate = valid.map((loan) => loan.asOfDate).filter((date) => date !== null).sort().at(-1) ?? null;
 
   const row = { schema_version: 1, loans: valid, as_of_date: asOfDate };
@@ -46,7 +54,7 @@ export async function saveMyMortgage(
     .maybeSingle();
   if (!error && !data && expectedUpdatedAt !== undefined) return { ok: false, error: "changed" };
   if (error || !data) {
-    console.error("[my-mortgage] save failed:", { code: error?.code, message: error?.message });
+    console.error("[my-mortgage] save failed:", { code: error?.code });
     return { ok: false, error: "failed" };
   }
   return { ok: true, updatedAt: data.updated_at };
@@ -60,7 +68,7 @@ export async function deleteMyMortgage(): Promise<{ ok: true } | { ok: false; er
   if (!user) return { ok: false, error: "unauthenticated" };
   const { error } = await supabase.from("existing_mortgages").delete().eq("user_id", user.id);
   if (error) {
-    console.error("[my-mortgage] delete failed:", { code: error.code, message: error.message });
+    console.error("[my-mortgage] delete failed:", { code: error.code });
     return { ok: false, error: "failed" };
   }
   return { ok: true };

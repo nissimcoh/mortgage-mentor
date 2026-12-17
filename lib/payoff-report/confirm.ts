@@ -1,3 +1,4 @@
+import { remainingPaymentCounts } from "./checks";
 import { isPayoffDate } from "./parse";
 import type {
   PayoffAnchorSeries,
@@ -45,13 +46,14 @@ export function missingTrackFields(track: PayoffTrack): PayoffConfirmField[] {
   if (track.linkage === "unknown") missing.push("linkage");
   if (track.rateType === "unknown") missing.push("rateType");
   if (track.repaymentMethod === "unknown") missing.push("repaymentMethod");
-  if (track.annualRatePercent === null) missing.push("annualRatePercent");
-  if (track.monthlyPayment === null) missing.push("monthlyPayment");
-  if (track.endDate === null) missing.push("endDate");
-  if (track.balance.principal === null) missing.push("principal");
+  if (track.annualRatePercent === null || !(track.annualRatePercent >= 0 && track.annualRatePercent <= 100)) missing.push("annualRatePercent");
+  if (track.monthlyPayment === null || track.monthlyPayment < 0 || !Number.isFinite(track.monthlyPayment)) missing.push("monthlyPayment");
+  if (!isPayoffDate(track.endDate)) missing.push("endDate");
+  if (track.balance.principal === null || !(track.balance.principal > 0) ||
+      (track.linkage === "cpi" && track.balance.principal + (track.balance.indexation ?? 0) <= 0)) missing.push("principal");
   if (track.rateType === "variable") {
-    if (track.variable?.marginPercent == null) missing.push("marginPercent");
-    if (track.variable?.nextResetDate == null) missing.push("nextResetDate");
+    if (track.variable?.marginPercent == null || Math.abs(track.variable.marginPercent) > 100) missing.push("marginPercent");
+    if (!isPayoffDate(track.variable?.nextResetDate ?? null)) missing.push("nextResetDate");
     if (track.variable?.anchorSeries == null) missing.push("anchorSeries");
     // Optional (60 months when not printed), but a value that is printed
     // must be a whole number of months between resets.
@@ -61,10 +63,20 @@ export function missingTrackFields(track: PayoffTrack): PayoffConfirmField[] {
   return missing;
 }
 
+export function remainingMonths(loan: PayoffLoan, track: PayoffTrack): number | null {
+  if (!loan.asOfDate || !track.endDate) return null;
+  // Without the original payment date, use the maturity day as in simulateTrack.
+  return remainingPaymentCounts(loan.asOfDate, track.firstPaymentDate, track.endDate)[0] ?? 0;
+}
+
 export function missingLoanFields(loan: PayoffLoan): PayoffMissingField[] {
-  return loan.tracks.flatMap((track, trackIndex) =>
-    missingTrackFields(track).map((field) => ({ trackIndex, field })),
-  );
+  return loan.tracks.flatMap((track, trackIndex) => {
+    const fields = missingTrackFields(track);
+    const months = remainingMonths(loan, track);
+    if (track.status === "active" && months !== null && (months < 1 || months > 600) &&
+        !fields.includes("endDate")) fields.push("endDate");
+    return fields.map(field => ({ trackIndex, field }));
+  });
 }
 
 /**

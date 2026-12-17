@@ -19,7 +19,9 @@ import { COMPARISON_LINE_STYLES } from "@/lib/scenarios/comparison-chart-data";
 import ComparisonImage from "./share-image/ComparisonImage";
 import ShareImageButton from "./share-image/ShareImageButton";
 import { createdOnText, type ShareContext } from "./share-image/types";
-import ComparisonPaymentCharts from "./ComparisonPaymentCharts";
+import dynamic from "next/dynamic";
+
+const ComparisonPaymentCharts = dynamic(() => import("./ComparisonPaymentCharts"));
 
 type Labels = Dictionary["payoffPage"];
 const MY_MORTGAGE_ID = "my-mortgage";

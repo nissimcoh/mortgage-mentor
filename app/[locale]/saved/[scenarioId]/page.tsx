@@ -295,8 +295,6 @@ export default async function ScenarioDetailPage({
   if (error) {
     console.error("[saved detail] failed to load scenario:", {
       code: error.code,
-      message: error.message,
-      hint: error.hint,
     });
     return (
       <StatusMessage

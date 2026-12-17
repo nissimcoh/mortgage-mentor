@@ -8,6 +8,8 @@ import { prepareForConfirm, parsePayoffReportFile, simulateExistingMortgage, for
 import MyMortgage from "../MyMortgage";
 import { button, click, mount, type, unmount } from "./dom-helpers";
 
+const readReport = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/payoff-report/read-client", () => ({ readReport }));
 const save = vi.hoisted(() => vi.fn());
 const remove = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/payoff-report/actions", () => ({ saveMyMortgage: save, deleteMyMortgage: remove }));
@@ -28,8 +30,7 @@ beforeEach(() => {
 
 it("makes one paid read for identical contents selected together and accepts a changed report with the same name", async () => {
   vi.stubGlobal("crypto", webcrypto);
-  const fetch = vi.fn().mockResolvedValue({ json: async () => ({ ok: true, file: fixture(), issues: [] }) });
-  vi.stubGlobal("fetch", fetch);
+  readReport.mockResolvedValue({ ok: true, file: fixture(), issues: [] });
   await mount(<MyMortgage {...props} initialSaved={null} readingAvailable />);
   expect(document.querySelector("summary")?.textContent).toBe(labels.reportHelpTitle);
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -41,7 +42,7 @@ it("makes one paid read for identical contents selected together and accepts a c
   Object.defineProperty(input, "files", { value: [pdf("report.pdf", "123"), pdf("copy.pdf", "123"), pdf("report.pdf", "124")] });
   await act(async () => {
     input.dispatchEvent(new Event("change", { bubbles: true }));
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(readReport).toHaveBeenCalledTimes(2));
   });
   expect(document.querySelector('[role="status"]')?.textContent).toContain("כבר ברשימה");
   expect(document.querySelectorAll('li input[type="date"]')).toHaveLength(4);
@@ -51,13 +52,13 @@ afterEach(async () => {
   await unmount();
   vi.unstubAllGlobals();
   save.mockReset();
+  readReport.mockReset();
 });
 
 it("requires the missing balance date on upload, retains the other loan, then forecasts both", async () => {
   const report = fixture();
   report.loans[1].asOfDate = null;
-  const fetch = vi.fn().mockResolvedValue({ json: async () => ({ ok: true, file: report, issues: [] }) });
-  vi.stubGlobal("fetch", fetch);
+  readReport.mockResolvedValue({ ok: true, file: report, issues: [] });
   Element.prototype.scrollIntoView = vi.fn();
   await mount(<MyMortgage {...props} initialSaved={null} readingAvailable />);
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -90,7 +91,7 @@ it("requires the missing balance date on upload, retains the other loan, then fo
     .toBe(formatMoney(forecast.totals.firstMonthPayment, "he"));
   await click(button(labels.editAgain));
   expect(document.querySelectorAll<HTMLInputElement>('li input[type="date"]')[1].value).toBe("2026-03-11");
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(readReport).toHaveBeenCalledTimes(1);
 });
 
 it("repairs a legacy saved mortgage without a reader, keeps the draft on failure and restores the forecast", async () => {
@@ -141,18 +142,17 @@ it("edits the saved mortgage in place, without a report reader", async () => {
 it("cancels reads still in flight when the page is left", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const signals: AbortSignal[] = [];
-  const fetch = vi.fn((_url: string, init: RequestInit) => {
-    signals.push(init.signal!);
+  readReport.mockImplementation((_file: File, signal: AbortSignal) => {
+    signals.push(signal);
     return new Promise(() => {}); // never answers: the read is still in flight
   });
-  vi.stubGlobal("fetch", fetch);
   await mount(<MyMortgage {...props} initialSaved={null} readingAvailable />);
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
   const pdf = new File(["pdf"], "report.pdf", { type: "application/pdf" });
   Object.defineProperty(pdf, "arrayBuffer", { value: async () => new TextEncoder().encode("pdf").buffer });
   Object.defineProperty(input, "files", { value: [pdf] });
   await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
-  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(readReport).toHaveBeenCalledTimes(1));
   expect(signals[0].aborted).toBe(false);
   await unmount();
   expect(signals[0].aborted).toBe(true);

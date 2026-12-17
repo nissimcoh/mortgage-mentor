@@ -1,3 +1,4 @@
+import { parseNumberInput } from "./present";
 import type {
   IsoDate,
   PayoffAnchorSeries,
@@ -73,13 +74,13 @@ class Reader {
   number(value: unknown, path: string): number | null {
     if (value === null || value === undefined || value === "") return null;
     if (typeof value === "number") {
-      if (Number.isFinite(value)) return value;
+      if (Math.abs(value) <= Number.MAX_SAFE_INTEGER) return value;
       this.issue(path, "expected a finite number");
       return null;
     }
     if (typeof value === "string") {
-      const cleaned = value.replace(/[,\s%₪]/g, "");
-      if (/^-?\d+(\.\d+)?$/.test(cleaned)) return Number(cleaned);
+      const number = parseNumberInput(value);
+      if (number !== undefined) return number;
     }
     this.issue(path, "expected a number");
     return null;
@@ -87,8 +88,13 @@ class Reader {
 
   text(value: unknown, path: string): string | null {
     if (value === null || value === undefined) return null;
-    if (typeof value === "string") return value.trim() === "" ? null : value.trim();
-    if (typeof value === "number") return String(value);
+    if (typeof value === "string") {
+      const text = value.trim();
+      if (text.length <= 200 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(text)) return text || null;
+      this.issue(path, "invalid text");
+      return null;
+    }
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
     this.issue(path, "expected text");
     return null;
   }

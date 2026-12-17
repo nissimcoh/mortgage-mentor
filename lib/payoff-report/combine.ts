@@ -109,7 +109,9 @@ export function combinePayoffFiles(files: readonly PayoffReportFile[]): Combined
   files.forEach((file, fileIndex) => {
     file.loans.forEach((loan, loanIndex) => {
       const entry: Kept = { fileIndex, loanIndex, fileName: file.fileName, loan };
-      const key = normalizeLoanNumber(loan.loanNumber);
+      const number = normalizeLoanNumber(loan.loanNumber);
+      // A loan identifier is unique within a lender, not across banks.
+      const key = number === null ? null : `${loan.bankName?.trim().toLowerCase() ?? ""}:${number}`;
       const existingIndex = key === null ? undefined : keptByNumber.get(key);
       if (key === null || existingIndex === undefined) {
         if (key !== null) keptByNumber.set(key, kept.length);

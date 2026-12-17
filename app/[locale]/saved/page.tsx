@@ -79,8 +79,6 @@ export default async function SavedPage({
     // this raw Postgres error.
     console.error("[saved] failed to load scenarios:", {
       code: error.code,
-      message: error.message,
-      hint: error.hint,
     });
   }
 

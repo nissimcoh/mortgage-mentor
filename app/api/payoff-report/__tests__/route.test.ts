@@ -69,3 +69,25 @@ describe("POST /api/payoff-report", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });
+
+it("bounds the actual body even without Content-Length and does not spend quota", async () => {
+  const request = new Request("http://localhost/api/payoff-report", {
+    method: "POST",
+    headers: { "content-type": "multipart/form-data; boundary=test" },
+    body: new Uint8Array(5 * 1024 * 1024),
+  });
+  request.headers.delete("content-length");
+  expect((await call(request)).status).toBe(413);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+it("never caches a report or an error and rejects cross-site submissions", async () => {
+  const request = upload();
+  request.headers.set("Sec-Fetch-Site", "cross-site");
+  const blocked = await POST(request);
+  expect(blocked.status).toBe(403);
+  expect(mocks.rpc).not.toHaveBeenCalled();
+  for (const response of [blocked, await POST(upload())]) {
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  }
+});

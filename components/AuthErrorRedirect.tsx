@@ -25,10 +25,12 @@ export default function AuthErrorRedirect({ locale }: { locale: Locale }) {
     );
     if (!source) return;
 
-    const forward = new URLSearchParams();
+    // Only the three reason fields, shortened; the callback cleans them again
+    // before logging and never shows them to the visitor.
+    const forward = new URLSearchParams({ error: "provider" });
     for (const key of ["error", "error_code", "error_description"]) {
       const value = source.get(key);
-      if (value) forward.set(key, value.slice(0, 300));
+      if (value) forward.set(key, value.slice(0, 200));
     }
     window.location.replace(`/${locale}/auth/callback?${forward.toString()}`);
   }, [locale]);

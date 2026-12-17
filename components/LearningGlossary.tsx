@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/app/[locale]/dictionaries";
 import TermVisual from "@/components/TermVisual";
 
@@ -49,7 +49,12 @@ export default function LearningGlossary({ labels }: { labels: Labels }) {
   // category filter hides it: clear the filters, then scroll once it renders.
   useEffect(() => {
     const revealHashTarget = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
+      let id: string;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return; // Malformed fragments in external links are not term IDs.
+      }
       if (!labels.entries.some((entry) => entry.id === id)) return;
       setQuery("");
       setCategory("all");
@@ -59,9 +64,13 @@ export default function LearningGlossary({ labels }: { labels: Labels }) {
     return () => window.removeEventListener("hashchange", revealHashTarget);
   }, [labels.entries]);
 
-  const matchesQuery = (entry: Entry) => normalize(`${entry.title} ${entry.body} ${entry.example}`).includes(normalize(query));
-  const terms = labels.entries.filter((entry) => (category === "all" || entry.category === category) && matchesQuery(entry));
-  const countIn = (id: string) => labels.entries.filter((entry) => (id === "all" || entry.category === id) && matchesQuery(entry)).length;
+  const index = useMemo(() => labels.entries.map(entry => ({
+    entry, text: normalize(`${entry.title} ${entry.body} ${entry.example}`),
+  })), [labels.entries]);
+  const needle = normalize(query);
+  const matches = useMemo(() => index.filter(item => item.text.includes(needle)), [index, needle]);
+  const terms = matches.filter(({ entry }) => category === "all" || entry.category === category).map(item => item.entry);
+  const countIn = (id: string) => id === "all" ? matches.length : matches.filter(item => item.entry.category === id).length;
   // With no filter the glossary reads as a course: one section per topic.
   const grouped = category === "all" && query.trim() === "";
   const filtering = category !== "all" || query.trim() !== "";

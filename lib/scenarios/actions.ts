@@ -10,7 +10,7 @@
  * Every action returns the same small, stable ScenarioActionError
  * contract (see contract.ts) — never a raw Postgres/Supabase error
  * message. Server-side logging (logDatabaseError) may include the
- * error's own safe fields (code/message/hint) for debugging; it never
+ * database error code for debugging; it never
  * logs the caller's session, tokens, or environment values.
  *
  * createScenario and updateScenario share the mortgage-calculation
@@ -26,6 +26,7 @@ import { prepareScenarioSave, type PrepareScenarioSaveInput } from "./compute";
 import { SCENARIO_SCHEMA_VERSION, type ScenarioActionFailure } from "./contract";
 import {
   buildDuplicateRow,
+  isUuidLike,
   isValidMarketReferences,
   isValidResultSnapshot,
   validateInputPayload,
@@ -38,8 +39,6 @@ import {
 function logDatabaseError(context: string, error: PostgrestError): void {
   console.error(`[scenarios] ${context}:`, {
     code: error.code,
-    message: error.message,
-    hint: error.hint,
   });
 }
 
@@ -99,7 +98,7 @@ export async function deleteScenario(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
 
-  if (typeof id !== "string" || id.trim() === "") {
+  if (!isUuidLike(id)) {
     return { ok: false, error: "not-found" };
   }
 
@@ -142,7 +141,7 @@ export async function renameScenario(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
 
-  if (typeof input.id !== "string" || input.id.trim() === "") {
+  if (!isUuidLike(input?.id)) {
     return { ok: false, error: "not-found" };
   }
 
@@ -184,7 +183,7 @@ export async function duplicateScenario(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
 
-  if (typeof id !== "string" || id.trim() === "") {
+  if (!isUuidLike(id)) {
     return { ok: false, error: "not-found" };
   }
 
@@ -274,12 +273,12 @@ export async function updateScenario(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
 
-  if (typeof input.id !== "string" || input.id.trim() === "") {
+  if (!isUuidLike(input?.id)) {
     return { ok: false, error: "not-found" };
   }
   if (
     typeof input.expectedUpdatedAt !== "string" ||
-    input.expectedUpdatedAt.trim() === ""
+    input.expectedUpdatedAt.length > 64 || !Number.isFinite(Date.parse(input.expectedUpdatedAt))
   ) {
     // Malformed edit context shouldn't happen from the app's own UI —
     // treat it the same as any other structurally invalid request.

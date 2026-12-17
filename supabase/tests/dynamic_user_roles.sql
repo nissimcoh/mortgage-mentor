@@ -43,6 +43,13 @@ begin
   if public.current_user_app_role() <> 'owner' or not public.is_current_user_admin() or not public.is_current_user_owner() then
     raise exception 'owner access missing';
   end if;
+  if exists (select 1 from public.mortgage_scenarios where user_id <> auth.uid())
+     or has_function_privilege('public.admin_list_scenarios()', 'EXECUTE')
+     or has_function_privilege('public.admin_delete_scenario(uuid)', 'EXECUTE')
+     or has_function_privilege('public.admin_delete_user(uuid)', 'EXECUTE')
+     or has_function_privilege('public.admin_list_users()', 'EXECUTE') then
+    raise exception 'owner can access other users through legacy grants';
+  end if;
   perform public.admin_set_user_role(current_setting('app.role_test_admin')::uuid, 'admin', 'user');
   perform public.admin_set_user_role(current_setting('app.role_test_admin')::uuid, 'admin', 'admin'); -- no-op
   begin

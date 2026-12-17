@@ -12,6 +12,7 @@ import {
   formatIsoDate,
   formatMoney,
   missingLoanFields,
+  remainingMonths,
   needsReportDate,
   parseNumberInput,
   suggestAnchorSeries,
@@ -28,6 +29,9 @@ import {
   type PayoffVariableRate,
 } from "@/lib/payoff-report";
 import ExistingMortgageForecast from "./ExistingMortgageForecast";
+import ReportGuide from "./ReportGuide";
+import { isPdfFile, MAX_PAYOFF_PDF_BYTES } from "@/lib/payoff-report/upload";
+import { readReport } from "@/lib/payoff-report/read-client";
 import Icon from "./Icon";
 import ReportDateField from "./ReportDateField";
 import type { ShareContext } from "./share-image/types";
@@ -35,35 +39,13 @@ import type { ShareContext } from "./share-image/types";
 type Labels = Dictionary["payoffPage"];
 
 const MAX_FILES = 10;
-const MAX_BYTES = 4 * 1024 * 1024;
 
 type Upload =
   | { id: string; name: string; status: "reading" }
   | { id: string; name: string; status: "done"; file: PayoffReportFile; hadIssues: boolean }
-  | { id: string; name: string; status: "error"; error: string; source: File };
+  | { id: string; name: string; status: "error"; error: string; source?: File };
 
 type DoneUpload = Extract<Upload, { status: "done" }>;
-
-type ReadResult =
-  | { ok: true; file: PayoffReportFile; issues: unknown[] }
-  | { ok: false; error: string };
-
-async function readReport(source: File, signal: AbortSignal): Promise<ReadResult> {
-  const body = new FormData();
-  body.set("file", source);
-  try {
-    const response = await fetch("/api/payoff-report", { method: "POST", body, signal });
-    const json = (await response.json().catch(() => null)) as ReadResult | null;
-    if (json && json.ok) return json;
-    return { ok: false, error: json && !json.ok ? json.error : "generic" };
-  } catch {
-    return { ok: false, error: "generic" };
-  }
-}
-
-function isPdfName(file: File): boolean {
-  return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-}
 
 export default function PayoffReportUpload({
   locale,
@@ -73,6 +55,7 @@ export default function PayoffReportUpload({
   onSave,
   hasSaved,
   share,
+  comparison,
   initialLoans,
   canRead = true,
 }: {
@@ -85,6 +68,7 @@ export default function PayoffReportUpload({
   /** Whether saving replaces an already-saved mortgage. */
   hasSaved: boolean;
   share?: ShareContext;
+  comparison?: React.ComponentProps<typeof ExistingMortgageForecast>["comparison"];
   /** Opens on these loans, ready to edit (the saved mortgage). */
   initialLoans?: PayoffLoan[];
   /** Whether new reports can be read here; without it, only editing. */
@@ -105,15 +89,16 @@ export default function PayoffReportUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
   const fileByDigest = useRef(new Map<string, string>());
-  const readers = useRef(new Set<AbortController>());
+  const readers = useRef(new Map<string, AbortController>());
+  const [progress, setProgress] = useState<Record<string, number>>({});
   // Leaving the page cancels reads still in flight.
   useEffect(() => {
     const inFlight = readers.current;
     return () => inFlight.forEach((controller) => controller.abort());
   }, []);
 
-  const errorText = (code: string) =>
-    labels.errors[code as keyof Labels["errors"]] ?? labels.errors.generic;
+  const errorText = (code: string) => Object.hasOwn(labels.errors, code)
+    ? labels.errors[code as keyof Labels["errors"]] : labels.errors.generic;
 
   function setUpload(id: string, upload: Upload) {
     setUploads((current) => current.map((item) => (item.id === id ? upload : item)));
@@ -121,11 +106,14 @@ export default function PayoffReportUpload({
 
   async function startReading(id: string, source: File) {
     setUpload(id, { id, name: source.name, status: "reading" });
-    const error = !isPdfName(source) ? "not-pdf" : source.size > MAX_BYTES ? "too-large" : source.size === 0 ? "empty" : null;
+    const error = !isPdfFile(source) ? "not-pdf" : source.size > MAX_PAYOFF_PDF_BYTES ? "too-large" : source.size === 0 ? "empty" : null;
     if (error) {
-      setUpload(id, { id, name: source.name, status: "error", error, source });
+      setUpload(id, { id, name: source.name, status: "error", error });
       return;
     }
+    const controller = new AbortController();
+    readers.current.set(id, controller);
+    setProgress(current => ({ ...current, [id]: 0 }));
     // Reserve before fetching so simultaneous drops share the duplicate check.
     // IDs live only for the files still listed on this screen.
     if (globalThis.crypto?.subtle && typeof source.arrayBuffer === "function") {
@@ -136,10 +124,12 @@ export default function PayoffReportUpload({
       } catch {
         // File reading can still work through FormData without a local digest.
       }
+      if (controller.signal.aborted) return;
       if (digest) {
         const existing = fileByDigest.current.get(digest);
         if (existing && existing !== id) {
           setUploads((current) => current.filter((item) => item.id !== id));
+          readers.current.delete(id);
           setNotice(fillTemplate(labels.duplicateFile, { file: source.name }));
           return;
         }
@@ -148,10 +138,10 @@ export default function PayoffReportUpload({
     }
     // Leaving the page cancels the read; the server passes the cancellation
     // on to the model call, so an abandoned report isn't read in full.
-    const controller = new AbortController();
-    readers.current.add(controller);
-    const result = await readReport(source, controller.signal);
-    readers.current.delete(controller);
+    const result = await readReport(source, controller.signal, percent => {
+      setProgress(current => current[id] === percent ? current : { ...current, [id]: percent });
+    });
+    readers.current.delete(id);
     if (controller.signal.aborted) return;
     setUpload(
       id,
@@ -160,10 +150,11 @@ export default function PayoffReportUpload({
             id,
             name: source.name,
             status: "done",
-            file: prepareForConfirm(result.file),
+            file: prepareForConfirm({ ...result.file, fileName: source.name }),
             hadIssues: result.issues.length > 0,
           }
-        : { id, name: source.name, status: "error", error: result.error, source },
+        : { id, name: source.name, status: "error", error: result.error,
+            source: ["generic", "busy", "api-error", "unavailable"].includes(result.error) ? source : undefined },
     );
   }
 
@@ -188,6 +179,8 @@ export default function PayoffReportUpload({
   }
 
   function removeUpload(id: string) {
+    readers.current.get(id)?.abort();
+    readers.current.delete(id);
     clearConfirmation();
     for (const [digest, owner] of fileByDigest.current) {
       if (owner === id) fileByDigest.current.delete(digest);
@@ -201,7 +194,9 @@ export default function PayoffReportUpload({
     (count, entry) => count + missingLoanFields(entry.loan).length,
     done.reduce((count, item) => count + item.file.loans.filter(needsReportDate).length, 0),
   ), [combined, done]);
-  const reading = uploads.some((item) => item.status === "reading");
+  const pending = uploads.filter(item => item.status === "reading").length;
+  const reading = pending > 0;
+  const noActive = combined.totals.activeTrackCount === 0;
 
   function editDate(id: string, loanIndex: number, asOfDate: string | null) {
     clearConfirmation();
@@ -228,9 +223,11 @@ export default function PayoffReportUpload({
   // "Edit figures" and "Save" stays, above the simulation.
   const confirmBarRef = useRef<HTMLDivElement>(null);
   function confirm() {
-    if (reading || missingCount > 0 || combined.loans.length === 0) return;
+    if (reading || missingCount > 0 || noActive) return;
+    // Failed files are not part of the confirmed mortgage. Release retry references.
+    setUploads(done);
     setConfirmedLoans(combined.loans.map((entry) => entry.loan));
-    requestAnimationFrame(() => confirmBarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => confirmBarRef.current?.focus());
   }
 
   async function save() {
@@ -249,6 +246,10 @@ export default function PayoffReportUpload({
   return (
     <div className="space-y-6">
       {!confirmed && (<>
+      {canRead && <details open={uploads.length === 0} className="glass-panel p-5 sm:p-6">
+        <summary className="cursor-pointer text-lg font-semibold text-accent-strong">{labels.reportHelpTitle}</summary>
+        <div className="mt-4"><ReportGuide labels={labels} /></div>
+      </details>}
       {canRead && <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -256,24 +257,20 @@ export default function PayoffReportUpload({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`glass-panel flex flex-col items-center px-6 py-10 text-center transition-colors ${
+        className={`flex flex-col items-center rounded-3xl border-2 border-dashed border-accent/60 bg-white px-4 py-8 sm:px-6 sm:py-10 text-center transition-colors ${
           dragging ? "ring-2 ring-accent" : ""
         }`}
       >
         <span aria-hidden="true" className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-          <Icon name="table" size={26} />
+          <Icon name="share" size={26} />
         </span>
         <p className="text-xl font-semibold tracking-tight">{labels.dropTitle}</p>
         <p className="mt-2 text-base text-slate-500">{labels.dropHint}</p>
-        <details className="mt-3 max-w-xl text-start text-sm leading-6 text-slate-700">
-          <summary className="cursor-pointer font-medium text-accent">{labels.reportHelpTitle}</summary>
-          <p className="mt-1">{labels.reportHelpBody}</p>
-        </details>
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploads.length >= MAX_FILES}
-          className="glass-button mt-6 inline-flex min-h-11 items-center px-6 text-[15px] font-medium"
+          className="glass-button mt-5 inline-flex min-h-12 w-full items-center justify-center px-6 font-medium sm:w-auto"
         >
           {labels.chooseFiles}
         </button>
@@ -307,15 +304,21 @@ export default function PayoffReportUpload({
       {uploads.length > 0 && (
         <section aria-labelledby="payoff-files-heading">
           <h2 id="payoff-files-heading" className="mb-3 text-lg font-semibold">{labels.filesHeading}</h2>
+          {reading && uploads.length > 1 && (
+            <p role="status" className="mb-3 text-sm text-slate-600">
+              {fillTemplate(labels.uploadProgress, { done: uploads.length - pending, total: uploads.length })}
+            </p>
+          )}
           <ul className="space-y-2" aria-live="polite">
             {uploads.map((item) => (
               <li key={item.id} className="glass-track flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium" dir="auto">{item.name}</span>
+                <span className="min-w-0 flex-1 basis-32 truncate font-medium" dir="auto">{item.name}</span>
                 {item.status === "reading" && (
-                  <span className="flex items-center gap-2 text-slate-500">
-                    <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-accent" />
-                    {labels.statusReading}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 text-slate-600">
+                    <progress className="h-2 w-24 accent-accent" max={100} aria-label={item.name}
+                      value={progress[item.id] === 100 ? undefined : progress[item.id] ?? 0} />
+                    {progress[item.id] === 100 ? labels.statusReading : <bdi>{progress[item.id] ?? 0}%</bdi>}
+                  </div>
                 )}
                 {item.status === "done" && (
                   <span className="text-accent">
@@ -326,23 +329,21 @@ export default function PayoffReportUpload({
                 {item.status === "error" && (
                   <span className="flex items-center gap-3 text-red-700">
                     {labels.statusError}: {errorText(item.error)}
-                    {!["not-pdf", "too-large", "empty", "quota", "site-quota"].includes(item.error) && (
-                      <button type="button" className="underline" onClick={() => void startReading(item.id, item.source)}>
+                    {item.source && (
+                      <button type="button" className="underline" onClick={() => item.source && void startReading(item.id, item.source)}>
                         {labels.retry}
                       </button>
                     )}
                   </span>
                 )}
-                {item.status !== "reading" && (
-                  <button
+                <button
                     type="button"
                     onClick={() => removeUpload(item.id)}
-                    className="rounded-full p-1 text-slate-400 hover:bg-black/5 hover:text-slate-700"
+                    className="grid size-11 place-items-center rounded-full text-slate-600 hover:bg-black/5"
                     aria-label={fillTemplate(labels.removeFile, { file: item.name })}
                   >
                     <Icon name="close" size={16} />
-                  </button>
-                )}
+                </button>
                 {item.status === "done" && (
                   <div className="mt-2 grid w-full gap-3 sm:grid-cols-2">
                     {item.file.loans.map((loan, index) => (
@@ -361,6 +362,7 @@ export default function PayoffReportUpload({
       {combined.loans.length > 0 && (
         <>
           <Summary labels={labels} locale={locale} combined={combined} />
+          {!confirmed && <h2 className="text-xl font-semibold">{labels.reviewTitle}</h2>}
           {!confirmed && combined.loans.map((entry) => (
             <LoanCard
               key={`${done[entry.fileIndex]?.id}-${entry.loanIndex}`}
@@ -371,7 +373,7 @@ export default function PayoffReportUpload({
             />
           ))}
 
-          <div ref={confirmBarRef} className="glass-panel flex scroll-mt-20 flex-wrap items-center gap-4 px-6 py-5">
+          <div ref={confirmBarRef} tabIndex={-1} className="glass-panel flex scroll-mt-20 flex-wrap items-center gap-4 px-6 py-5">
             {confirmed ? (
               <div className="flex-1">
                 <p className="text-lg font-semibold text-accent">{labels.confirmedTitle}</p>
@@ -381,6 +383,7 @@ export default function PayoffReportUpload({
               <p className="flex-1 text-sm text-slate-500" role="status">
                 {reading
                   ? labels.confirmWaiting
+                  : noActive ? labels.noActive
                   : missingCount > 0
                     ? fillTemplate(labels.confirmBlocked, { count: missingCount })
                     : null}
@@ -388,7 +391,7 @@ export default function PayoffReportUpload({
             )}
             {confirmed ? (
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => clearConfirmation()} className="glass-secondary inline-flex min-h-11 items-center px-5 text-sm font-medium">
+                <button type="button" disabled={saveState === "saving"} onClick={() => clearConfirmation()} className="glass-secondary inline-flex min-h-11 items-center px-5 text-sm font-medium">
                   {labels.editAgain}
                 </button>
                 <button
@@ -404,7 +407,7 @@ export default function PayoffReportUpload({
               <button
                 type="button"
                 onClick={confirm}
-                disabled={reading || missingCount > 0}
+                disabled={reading || missingCount > 0 || noActive}
                 className="glass-button inline-flex min-h-11 items-center px-6 text-[15px] font-medium"
               >
                 {labels.confirmButton}
@@ -420,6 +423,7 @@ export default function PayoffReportUpload({
           {confirmed && (
             <ExistingMortgageForecast
               loans={confirmed}
+              comparison={comparison}
               market={market}
               labels={labels}
               calculatorLabels={calculatorLabels}
@@ -457,11 +461,11 @@ function Summary({
           <span className="text-sm text-slate-500">{fillTemplate(labels.summaryAsOf, { date: formatIsoDate(asOfDates[0]) })}</span>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <dl className="grid gap-4 min-[400px]:grid-cols-2 sm:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-slate-500">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight" dir="ltr">{value}</dd>
+            <dd className="mt-1 text-lg font-semibold tabular-nums tracking-tight sm:text-xl" dir="auto">{value}</dd>
           </div>
         ))}
       </dl>
@@ -509,13 +513,13 @@ function LoanCard({
 }) {
   const { loan, checks } = entry;
   const missing = missingLoanFields(loan);
-  const active = loan.tracks.map((track, index) => ({ track, index })).filter(({ track }) => track.status === "active");
+  const active = loan.tracks.map((track, index) => ({ track, index, months: remainingMonths(loan, track) })).filter(({ track }) => track.status === "active");
   const closed = loan.tracks.map((track, index) => ({ track, index })).filter(({ track }) => track.status === "closed");
   const trackName = (track: PayoffTrack, index: number) =>
     track.label ?? fillTemplate(labels.trackDefault, { n: index + 1 });
 
   return (
-    <section className="glass-panel px-5 py-5 sm:px-6">
+    <section className="glass-panel wrap-anywhere px-3 py-5 sm:px-6">
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {loan.loanNumber ? (
@@ -535,9 +539,16 @@ function LoanCard({
       <CheckList checks={checks.filter((check) => check.trackIndex === null)} labels={labels} locale={locale} />
 
       <div className="mt-4 space-y-4">
-        {active.map(({ track, index }) => (
+        {active.map(({ track, index, months }) => (
           <div key={index} className="glass-track px-4 py-4">
-            <p className="mb-3 font-medium">{trackName(track, index)}</p>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">{trackName(track, index)}</h3>
+              {months !== null && (
+                <span className="text-sm font-medium text-accent">
+                  {fillTemplate(labels.remainingMonths, { count: months })}
+                </span>
+              )}
+            </div>
             <TrackFields
               track={track}
               labels={labels}
@@ -625,7 +636,7 @@ function TrackFields({
       <NumberField
         label={labels.fields.annualRatePercent}
         value={track.annualRatePercent}
-        missing={isMissing("annualRatePercent") ? labels.missingField : null}
+        missing={isMissing("annualRatePercent") ? labels.invalidRate : null}
         onChange={(value) => onChange((current) => ({ ...current, annualRatePercent: value }))}
       />
       <NumberField
@@ -637,13 +648,13 @@ function TrackFields({
       <DateField
         label={labels.fields.endDate}
         value={track.endDate}
-        missing={isMissing("endDate") ? labels.missingField : null}
+        missing={isMissing("endDate") ? labels.invalidTerm : null}
         onChange={(value) => onChange((current) => ({ ...current, endDate: value }))}
       />
       <NumberField
         label={labels.fields.principal}
         value={track.balance.principal}
-        missing={isMissing("principal") ? labels.missingField : null}
+        missing={isMissing("principal") ? labels.invalidBalance : null}
         onChange={setBalance("principal")}
       />
       {(track.linkage === "cpi" || track.balance.indexation !== null) && (
@@ -728,7 +739,7 @@ function Field({
   const noteId = `${id}-note`;
   const note = missing ?? (hint || null);
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
       {children(id, note ? noteId : undefined)}
       {note && (

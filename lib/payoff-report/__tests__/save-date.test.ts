@@ -54,3 +54,13 @@ it.each([{ id: "x" }, "", "not-a-date", "2026-11-26T11:23:34Z,user_id.neq.x", "9
     expect(db.from).not.toHaveBeenCalled();
   },
 );
+
+it.each([{ annualRatePercent: -1 }, { monthlyPayment: -1 }, { endDate: "2200-01-01" },
+  { annualRatePercent: "9".repeat(500) }, { balance: { principal: 0 } }, { balance: { principal: -100 } }])(
+  "blocks invalid confirmed financial values before any write %o", async patch => {
+    const loan = fictionalTwoLoanFile().loans[0];
+    const result = await saveMyMortgage([{ ...loan, tracks: [{ ...loan.tracks[0], ...patch }] }]);
+    expect(result).toEqual({ ok: false, error: "invalid" });
+    expect(db.from).not.toHaveBeenCalled();
+  },
+);

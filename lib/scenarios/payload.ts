@@ -32,7 +32,7 @@ export function validateScenarioName(raw: unknown): string | null {
   const trimmed = raw.trim();
   if (
     trimmed.length < MIN_SCENARIO_NAME_LENGTH ||
-    trimmed.length > MAX_SCENARIO_NAME_LENGTH
+    trimmed.length > MAX_SCENARIO_NAME_LENGTH || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(trimmed)
   ) {
     return null;
   }

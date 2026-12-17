@@ -19,12 +19,53 @@ export function isPdf(bytes: Uint8Array): boolean {
   return PDF_MAGIC.every((byte, index) => bytes[index] === byte);
 }
 
-/** Reads the `file` field of a multipart form. */
+/** Browsers sometimes supply an empty or generic MIME type for a PDF.
+ * A file the browser already reports as application/pdf may have any name
+ * (banks and phones often save reports without the .pdf ending); with a
+ * generic type the name must end in .pdf. The signature and document parser
+ * are still mandatory on the server. */
+export function isPdfFile(file: File): boolean {
+  const type = file.type.toLowerCase();
+  if (!["", "application/pdf", "application/octet-stream"].includes(type)) return false;
+  const name = file.name.trim();
+  if (!name) return true;
+  if (/[\\/:\p{Cc}\u202a-\u202e\u2066-\u2069]|%(?:2f|5c|00)/iu.test(name)) return false;
+  return type === "application/pdf" || /\.pdf$/i.test(name);
+}
+
+/** Enforce the multipart limit even without a trustworthy Content-Length. */
+export async function readBoundedForm(request: Request): Promise<FormData | null> {
+  const limit = MAX_PAYOFF_PDF_BYTES + 64 * 1024;
+  const type = request.headers.get("content-type") ?? "";
+  if (!request.body || !/^multipart\/form-data\s*;/i.test(type)) throw Error("invalid form");
+  if (Number(request.headers.get("content-length")) > limit) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(new Uint8Array(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new Response(new Blob(chunks), { headers: { "Content-Type": type } }).formData();
+}
+
 export async function readPayoffUpload(form: FormData): Promise<PayoffUploadResult> {
+  if (form.getAll("file").length !== 1) return { ok: false, error: "missing-file" };
   const file = form.get("file");
   if (!(file instanceof Blob)) return { ok: false, error: "missing-file" };
   if (file.size === 0) return { ok: false, error: "empty" };
   if (file.size > MAX_PAYOFF_PDF_BYTES) return { ok: false, error: "too-large" };
+  if (file instanceof File && !isPdfFile(file)) return { ok: false, error: "not-pdf" };
   const pdf = new Uint8Array(await file.arrayBuffer());
   if (!isPdf(pdf)) return { ok: false, error: "not-pdf" };
   const name = file instanceof File && file.name.trim() !== "" ? file.name : "report.pdf";

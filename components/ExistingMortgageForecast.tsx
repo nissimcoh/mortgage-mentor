@@ -22,7 +22,7 @@ import AmortizationSchedule from "./AmortizationSchedule";
 import MortgageSummaryImage from "./share-image/MortgageSummaryImage";
 import ShareImageButton from "./share-image/ShareImageButton";
 import { createdOnText, type ShareContext } from "./share-image/types";
-import PaymentTimeline from "./PaymentTimeline";
+import dynamic from "next/dynamic";
 import RefinanceComparison from "./RefinanceComparison";
 import ScheduleSelector from "./ScheduleSelector";
 
@@ -43,6 +43,8 @@ function formatMonth(month: string | null): string {
  * per track, the payment over time and the amortization schedule, reusing
  * the calculator's own chart and table on the simulated schedule.
  */
+const PaymentTimeline = dynamic(() => import("./PaymentTimeline"));
+
 export default function ExistingMortgageForecast({
   loans,
   market,

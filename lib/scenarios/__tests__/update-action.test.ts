@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
   }),
 }) }));
 vi.mock("../compute", () => ({ prepareScenarioSave: mocks.prepare }));
-const input = {id:"owned-scenario",name:" Renamed ",locale:"he",tracks:[],expectedUpdatedAt:"2026-10-18T10:00:00.123456+00:00"};
+const input = {id:"123e4567-e89b-12d3-a456-426614174000",name:" Renamed ",locale:"he",tracks:[],expectedUpdatedAt:"2026-10-18T10:00:00.123456+00:00"};
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.user.mockResolvedValue({data:{user:{id:"owner"}}});

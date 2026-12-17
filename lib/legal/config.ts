@@ -7,7 +7,7 @@ export const legalOperator: { name: string; email: string } = {
 
 export const legalDetailsComplete = Boolean(legalOperator.name && legalOperator.email);
 export const legalUpdatedAt = {
-  privacy: "2026-12-14",
+  privacy: "2026-12-17",
   terms: "2026-11-21",
   accessibility: "2026-11-17",
 };

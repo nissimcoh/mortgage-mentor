@@ -1,3 +1,4 @@
+import ReportCallout from "@/components/ReportCallout";
 import { brandName } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -56,8 +57,6 @@ async function resolveEditContext(
     // generic "couldn't be loaded for editing" notice.
     console.error("[calculator] failed to load scenario for edit mode:", {
       code: error.code,
-      message: error.message,
-      hint: error.hint,
     });
   }
 
@@ -90,8 +89,7 @@ export default async function CalculatorPage({
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
 
-  const dict = await getDictionary(locale);
-  const t = dict.calculator;
+  const dictionary = getDictionary(locale);
 
   // Curve IDs explicitly pinned in the URL (trackNForecastCurveId). They
   // are resolved server-side against the FULL workbook history, so shared
@@ -113,13 +111,15 @@ export default async function CalculatorPage({
   // serializable data crosses to the client — the latest curve plus any
   // explicitly requested historical curves, including real yields for
   // variable CPI-linked tracks.
-  const [marketSnapshot, forecastData, makamData, editContext] =
+  const [marketSnapshot, forecastData, makamData, editContext, dict] =
     await Promise.all([
       getCalculatorRateSnapshot(),
       getMortgageForecastData(requestedCurveIds),
       getMakamAnchorData(requestedMakamIds),
       resolveEditContext(query),
+      dictionary,
     ]);
+  const t = dict.calculator;
   const marketData = buildCalculatorMarketData(
     marketSnapshot,
     forecastData,
@@ -144,6 +144,8 @@ export default async function CalculatorPage({
         {/* Kept short so the form starts on the first screen; the longer
             explanation of repayment methods lives in the form's field help. */}
         <p className="mb-5 max-w-3xl text-base leading-7 text-slate-500 sm:mb-8 sm:text-xl sm:leading-8">{t.subtitle}</p>
+
+        <div className="mb-5"><ReportCallout locale={locale} /></div>
 
         {/* This route already awaits searchParams and renders dynamically.
             Keep its form in the initial page instead of an empty streamed

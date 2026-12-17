@@ -23,6 +23,13 @@ const ROUTES = [
   { path: "/en/calculator", expected: 200 },
   // App-shell surfaces: learn and sign-in are real pages; /saved requires
   // auth and redirects unauthenticated visitors to /signin.
+  ...["he", "en"].flatMap(locale => [
+    { path: `/${locale}/my-mortgage`, expected: 200, content: "signin?next=" },
+    ...["terms", "privacy", "accessibility", "search-index"].map(page => ({
+      path: `/${locale}/${page}`, expected: 200,
+    })),
+  ]),
+  { path: "/he/signin?next=/he&next=/en", expected: 200 },
   { path: "/he/learn", expected: 200 },
   { path: "/en/learn", expected: 200 },
   { path: "/he/saved", expected: 307 },

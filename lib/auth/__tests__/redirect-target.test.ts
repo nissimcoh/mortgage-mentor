@@ -35,3 +35,10 @@ describe("sanitizeNextPath", () => {
     expect(sanitizeNextPath("/heavy/path", FALLBACK)).toBe(FALLBACK);
   });
 });
+
+it("rejects repeated parameters, traversal, control characters and sign-in loops", () => {
+  for (const path of [["/he", "/en"], "/he/..//host", "/he/%2e%2e/path", "/he/%255cfoo",
+    "/he/\\host", "/he/\tsaved", "/en/signin?next=/he", "/he/auth/callback"]) {
+    expect(sanitizeNextPath(path, FALLBACK)).toBe(FALLBACK);
+  }
+});

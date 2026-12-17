@@ -1,3 +1,4 @@
+import ReportCallout from "@/components/ReportCallout";
 import { BRAND_NAME, BRAND_NAME_HE, brandName } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -126,6 +127,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </div>
         <div className="mm-reveal mx-auto max-w-6xl px-3 pb-14 sm:px-8 sm:pb-24" style={revealDelay(0.25)}>
           <HeroSimulator locale={locale} labels={t} />
+          <div className="mt-5"><ReportCallout locale={locale} /></div>
         </div>
       </section>
 

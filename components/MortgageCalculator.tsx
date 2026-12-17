@@ -67,7 +67,7 @@ import StabilityMeter from "./StabilityMeter";
 import MortgageTrackCard, {
   type TrackCardMarketInfo,
 } from "./MortgageTrackCard";
-import PaymentTimeline from "./PaymentTimeline";
+import dynamic from "next/dynamic";
 import AnimatedNumber from "./AnimatedNumber";
 import MixCompositionBar from "./MixCompositionBar";
 import { TRACK_COLORS } from "@/lib/ui/track-colors";
@@ -227,6 +227,8 @@ function StabilityBadge({ score, text }: { score: number; text: string }) {
     </span>
   );
 }
+
+const PaymentTimeline = dynamic(() => import("./PaymentTimeline"));
 
 export default function MortgageCalculator({
   locale,

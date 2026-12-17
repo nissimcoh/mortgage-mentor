@@ -31,9 +31,12 @@ export default function AppShell({
 }: AppShellProps) {
   return (
     <>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-white focus:p-4 focus:text-accent">
+        {locale === "he" ? "דילוג לתוכן הראשי" : "Skip to main content"}
+      </a>
       <AuthErrorRedirect locale={locale} />
       <AppHeader locale={locale} labels={nav} accountMenu={accountMenu} />
-      <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">{children}<SiteFooter locale={locale} nav={nav} /></div>
+      <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">{children}<SiteFooter locale={locale} nav={nav} /></div>
       <BottomNav locale={locale} labels={nav} />
     </>
   );
