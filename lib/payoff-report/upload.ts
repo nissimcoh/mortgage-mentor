@@ -20,11 +20,17 @@ export function isPdf(bytes: Uint8Array): boolean {
 }
 
 /** Browsers sometimes supply an empty or generic MIME type for a PDF.
- * The signature and document parser are still mandatory on the server. */
+ * A file the browser already reports as application/pdf may have any name
+ * (banks and phones often save reports without the .pdf ending); with a
+ * generic type the name must end in .pdf. The signature and document parser
+ * are still mandatory on the server. */
 export function isPdfFile(file: File): boolean {
-  return ["", "application/pdf", "application/octet-stream"].includes(file.type.toLowerCase()) &&
-    (!file.name.trim() || (/\.pdf$/i.test(file.name) &&
-      !/[\\/:\p{Cc}\u202a-\u202e\u2066-\u2069]|%(?:2f|5c|00)/iu.test(file.name)));
+  const type = file.type.toLowerCase();
+  if (!["", "application/pdf", "application/octet-stream"].includes(type)) return false;
+  const name = file.name.trim();
+  if (!name) return true;
+  if (/[\\/:\p{Cc}\u202a-\u202e\u2066-\u2069]|%(?:2f|5c|00)/iu.test(name)) return false;
+  return type === "application/pdf" || /\.pdf$/i.test(name);
 }
 
 /** Enforce the multipart limit even without a trustworthy Content-Length. */

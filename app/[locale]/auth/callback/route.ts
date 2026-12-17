@@ -38,6 +38,11 @@ export async function GET(
 
   const supabase = await createClient();
 
+  // Error details come from Supabase or from the query string, which anyone
+  // can write, so keep them to one short printable line in the logs.
+  const clean = (value: string | null | undefined) =>
+    (value ?? "").replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, " ").trim().slice(0, 200);
+
   let verified = false;
   let failure: string | null = null;
   if (tokenHash && type && ["signup", "invite", "magiclink", "recovery", "email_change", "email"].includes(type)) {
@@ -46,13 +51,13 @@ export async function GET(
       token_hash: tokenHash,
     });
     verified = !error;
-    if (error) failure = "verifyOtp";
+    if (error) failure = `verifyOtp: ${clean(error.code)} ${clean(error.message)}`;
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     verified = !error;
-    if (error) failure = "exchangeCodeForSession";
+    if (error) failure = `exchangeCodeForSession: ${clean(error.code)} ${clean(error.message)}`;
   } else if (providerError) {
-    failure = "provider";
+    failure = `provider: ${clean(providerError)} ${clean(searchParams.get("error_code"))} ${clean(searchParams.get("error_description"))}`;
   } else {
     failure = "no code or token in callback";
   }

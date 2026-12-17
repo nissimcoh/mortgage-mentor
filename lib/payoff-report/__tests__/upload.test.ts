@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PAYOFF_PDF_BYTES, isPdf, readPayoffUpload } from "../upload";
+import { MAX_PAYOFF_PDF_BYTES, isPdf, isPdfFile, readPayoffUpload } from "../upload";
 
 function form(file?: Blob) {
   const data = new FormData();
@@ -55,4 +55,23 @@ it("rejects conflicting MIME and multiple files in one request", async () => {
   expect(await readPayoffUpload(data)).toEqual({ ok: false, error: "not-pdf" });
   data.append("file", new File([pdfBytes], "other.pdf"));
   expect((await readPayoffUpload(data)).ok).toBe(false);
+});
+
+describe("isPdfFile", () => {
+  it("accepts a file the browser reports as a PDF even without the .pdf ending", () => {
+    expect(isPdfFile(new File([pdfBytes], "דוח יתרות לסילוק", { type: "application/pdf" }))).toBe(true);
+    expect(isPdfFile(new File([pdfBytes], "report.PDF", { type: "application/pdf" }))).toBe(true);
+  });
+
+  it("still needs the .pdf ending when the type is generic", () => {
+    expect(isPdfFile(new File([pdfBytes], "report"))).toBe(false);
+    expect(isPdfFile(new File([pdfBytes], "report", { type: "application/octet-stream" }))).toBe(false);
+    expect(isPdfFile(new File([pdfBytes], "report.pdf", { type: "application/octet-stream" }))).toBe(true);
+  });
+
+  it("still rejects misleading names and other types", () => {
+    expect(isPdfFile(new File([pdfBytes], "../loan", { type: "application/pdf" }))).toBe(false);
+    expect(isPdfFile(new File([pdfBytes], "a\u202epdf", { type: "application/pdf" }))).toBe(false);
+    expect(isPdfFile(new File([pdfBytes], "loan.pdf", { type: "text/plain" }))).toBe(false);
+  });
 });

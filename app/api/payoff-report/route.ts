@@ -71,8 +71,17 @@ export async function POST(request: Request) {
     signal: request.signal,
   });
   if (!result.ok) {
+    // Error code and upstream status only: never the document or the answer.
+    console.error("payoff-report extraction failed", result.error, result.status ?? "");
     const status = result.error === "busy" ? 503 : result.error === "api-error" ? 502 : 422;
     return failure(result.error, status);
   }
+  // Sizes and token counts only, to watch the cost per report.
+  console.info("payoff-report read", {
+    model: result.model,
+    pages: `${result.usage.pagesSent ?? "?"}/${result.usage.totalPages ?? "?"}`,
+    inputTokens: result.usage.inputTokens,
+    outputTokens: result.usage.outputTokens,
+  });
   return Response.json({ ok: true, file: result.file, issues: result.issues }, { headers });
 }
