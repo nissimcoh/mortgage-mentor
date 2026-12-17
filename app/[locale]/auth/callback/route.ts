@@ -40,19 +40,19 @@ export async function GET(
 
   let verified = false;
   let failure: string | null = null;
-  if (tokenHash && type) {
+  if (tokenHash && type && ["signup", "invite", "magiclink", "recovery", "email_change", "email"].includes(type)) {
     const { error } = await supabase.auth.verifyOtp({
       type,
       token_hash: tokenHash,
     });
     verified = !error;
-    if (error) failure = `verifyOtp: ${error.message}`;
+    if (error) failure = "verifyOtp";
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     verified = !error;
-    if (error) failure = `exchangeCodeForSession: ${error.message}`;
+    if (error) failure = "exchangeCodeForSession";
   } else if (providerError) {
-    failure = `provider: ${providerError} ${searchParams.get("error_code") ?? ""} ${searchParams.get("error_description") ?? ""}`;
+    failure = "provider";
   } else {
     failure = "no code or token in callback";
   }
@@ -68,6 +68,7 @@ export async function GET(
   );
   if (!verified) {
     redirectUrl.searchParams.set("error", "auth");
+    redirectUrl.searchParams.set("next", next);
   }
-  return NextResponse.redirect(redirectUrl);
+  return NextResponse.redirect(redirectUrl, { headers: { "Cache-Control": "private, no-store" } });
 }

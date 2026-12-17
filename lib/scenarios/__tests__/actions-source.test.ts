@@ -206,13 +206,13 @@ describe("lib/scenarios/actions.ts — safe error contract", () => {
     expect(source).not.toMatch(/error:\s*error\}/);
   });
 
-  it("logs only named safe fields (code/message/hint), never the whole error object, and never a session/token", () => {
+  it("logs only the database error code, never the whole error object, and never a session/token", () => {
     const helperStart = source.indexOf("function logDatabaseError");
     const helperEnd = source.indexOf("\n}", helperStart) + 2;
     const helperBody = source.slice(helperStart, helperEnd);
     expect(helperBody).toMatch(/code:\s*error\.code/);
-    expect(helperBody).toMatch(/message:\s*error\.message/);
-    expect(helperBody).toMatch(/hint:\s*error\.hint/);
+    expect(helperBody).not.toMatch(/message:\s*error\.message/);
+    expect(helperBody).not.toMatch(/hint:\s*error\.hint/);
     // Never interpolates the whole error object or the user/session.
     expect(helperBody).not.toMatch(/console\.error\([^)]*,\s*error\)/);
     expect(source).not.toMatch(/console\.(log|error|warn)\([^)]*session/i);

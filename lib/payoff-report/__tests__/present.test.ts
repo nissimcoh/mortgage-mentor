@@ -58,3 +58,9 @@ describe("updateTrackInFile", () => {
     expect(updated.loans[1]).toBe(original.loans[1]);
   });
 });
+
+it("preserves a decimal comma and rejects malformed groups and overflow", () => {
+  expect(parseNumberInput("4,5%")).toBe(4.5);
+  expect(parseNumberInput("9".repeat(400))).toBeUndefined();
+  expect(parseNumberInput("3 4")).toBeUndefined();
+});

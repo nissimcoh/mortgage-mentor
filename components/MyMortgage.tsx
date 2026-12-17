@@ -96,6 +96,7 @@ export default function MyMortgage({
           onSave={(loans) => save(loans, saved.updatedAt)}
           hasSaved
           share={share}
+          comparison={{ mixes, labels: comparisonLabels }}
           initialLoans={saved.loans}
           canRead={readingAvailable}
         />
@@ -182,7 +183,8 @@ export default function MyMortgage({
         labels={labels}
         market={market}
         calculatorLabels={calculatorLabels}
-        onSave={save}
+        onSave={(loans) => save(loans, saved?.updatedAt)}
+        comparison={{ mixes, labels: comparisonLabels }}
         hasSaved={saved !== null}
         share={share}
       />

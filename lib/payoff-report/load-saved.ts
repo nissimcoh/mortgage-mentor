@@ -17,7 +17,7 @@ export async function loadMyMortgage(userId: string): Promise<SavedMyMortgage | 
     .maybeSingle();
   if (error) {
     // Before the migration is applied the table is missing; the page still works.
-    console.error("[my-mortgage] load failed:", { code: error.code, message: error.message });
+    console.error("[my-mortgage] load failed:", { code: error.code });
     return null;
   }
   if (!data) return null;

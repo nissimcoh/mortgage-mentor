@@ -62,7 +62,7 @@ export type PrepareScenarioSaveResult =
 export async function prepareScenarioSave(
   input: PrepareScenarioSaveInput,
 ): Promise<PrepareScenarioSaveResult> {
-  const name = validateScenarioName(input.name);
+  const name = validateScenarioName(input?.name);
   if (name === null) return { ok: false, error: "invalid-name" };
 
   const locale: Locale =

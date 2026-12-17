@@ -1,7 +1,9 @@
 import { brandName } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import ReportGuide from "@/components/ReportGuide";
+import { legalLabels } from "@/lib/legal/labels";
+import { notFound } from "next/navigation";
 import MyMortgage from "@/components/MyMortgage";
 import { isValidLocale } from "@/lib/i18n/config";
 import { getCalculatorRateSnapshot } from "@/lib/market-data/get-market-snapshot";
@@ -23,7 +25,6 @@ export async function generateMetadata({
   return {
     title: `${dict.payoffPage.title} | ${brandName(locale)}`,
     description: dict.payoffPage.intro,
-    // Not linked from the site yet; keep it out of search results until it is.
     robots: { index: false, follow: false },
   };
 }
@@ -36,13 +37,46 @@ export default async function MyMortgagePage({
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
 
-  // Reading a report calls a paid API; the endpoint is signed-in only too.
-  const supabase = await createClient();
+  // Visitors can see instructions. Account data and paid reads require sign-in.
+  const [supabase, dict] = await Promise.all([createClient(), getDictionary(locale)]);
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const labels = dict.payoffPage;
+  const heading = (
+    <>
+        <Link
+          href={`/${locale}`}
+          className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
+        >
+          {dict.calculator.backToHome}
+        </Link>
+        <h1 className="mt-4 mb-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+          {dict.payoffPage.title}
+        </h1>
+        <p className="mb-6 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">{dict.payoffPage.intro}</p>
+    </>
+  );
   if (!user) {
-    redirect(`/${locale}/signin?next=${encodeURIComponent(`/${locale}/my-mortgage`)}`);
+    return (
+      <main className="mx-auto w-full max-w-4xl px-4 pt-8 pb-16 text-slate-900 sm:px-6 sm:pt-14">
+        {heading}
+        <section className="glass-panel p-5 sm:p-7">
+          <h2 className="mb-5 text-xl font-semibold">{labels.reportHelpTitle}</h2>
+          <ReportGuide labels={labels} />
+          <div className="mt-6 border-t border-slate-200 pt-5">
+            <p className="text-sm leading-6 text-slate-600">
+              {labels.privacyNote}{" "}
+              <Link className="underline" href={`/${locale}/privacy`}>{legalLabels[locale].privacy}</Link>
+            </p>
+            <Link href={`/${locale}/signin?next=${encodeURIComponent(`/${locale}/my-mortgage`)}`}
+              className="glass-button mt-5 inline-flex min-h-12 w-full items-center justify-center px-6 font-medium sm:w-auto">
+              {labels.signInToUpload}
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   // The same official sources as the calculator; both degrade to dated
@@ -54,8 +88,7 @@ export default async function MyMortgagePage({
     .select(COMPARISON_COLUMNS)
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
-  const [dict, rateSnapshot, forecastData, saved, mixRows] = await Promise.all([
-    getDictionary(locale),
+  const [rateSnapshot, forecastData, saved, mixRows] = await Promise.all([
     getCalculatorRateSnapshot(),
     getMortgageForecastData(),
     loadMyMortgage(user.id),
@@ -74,16 +107,7 @@ export default async function MyMortgagePage({
   return (
     <main className="bg-transparent text-slate-900">
       <section className="mx-auto max-w-4xl px-4 pt-8 pb-16 sm:px-6 sm:pt-14">
-        <Link
-          href={`/${locale}`}
-          className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
-        >
-          {dict.calculator.backToHome}
-        </Link>
-        <h1 className="mt-4 mb-3 text-4xl font-semibold tracking-tight sm:text-5xl">
-          {dict.payoffPage.title}
-        </h1>
-        <p className="mb-8 text-lg leading-8 text-slate-500">{dict.payoffPage.intro}</p>
+        {heading}
         <MyMortgage
           locale={locale}
           labels={dict.payoffPage}

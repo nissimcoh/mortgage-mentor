@@ -22,7 +22,8 @@ export function parseWholeAmount(raw: string): number | null {
 export function parseDecimalRate(raw: string): number | null {
   const normalized = raw.trim().replace(",", ".").replace(/%$/, "");
   if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
-  return Number(normalized);
+  const value = Number(normalized);
+  return Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : null;
 }
 
 /**
@@ -32,7 +33,8 @@ export function parseDecimalRate(raw: string): number | null {
 export function parseSignedDecimal(raw: string): number | null {
   const normalized = raw.trim().replace(",", ".");
   if (!/^[+-]?\d+(\.\d+)?$/.test(normalized)) return null;
-  return Number(normalized);
+  const value = Number(normalized);
+  return Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : null;
 }
 
 /** Thousands separators for display; URLs always store plain digits. */

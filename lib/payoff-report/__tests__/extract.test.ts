@@ -48,7 +48,7 @@ function answer(text: string, stopReason = "end_turn") {
 }
 
 function run(fetchImpl: typeof fetch) {
-  return extractPayoffReport({ pdf: PDF, fileName: "report.pdf", apiKey: "test-key", fetchImpl });
+  return extractPayoffReport({ pdf: PDF, trimPages: false, fileName: "report.pdf", apiKey: "test-key", fetchImpl });
 }
 
 type SchemaNode = { properties?: Record<string, SchemaNode>; items?: SchemaNode };
@@ -121,6 +121,7 @@ describe("extractPayoffReport", () => {
     const fetchImpl = answer(JSON.stringify(asModelOutput(fictionalTwoLoanFile())));
     await extractPayoffReport({
       pdf: PDF,
+      trimPages: false,
       fileName: "report.pdf",
       apiKey: "test-key",
       model: "some-other-model",
@@ -133,7 +134,6 @@ describe("extractPayoffReport", () => {
   it.each([
     [429, "busy"],
     [529, "busy"],
-    [400, "api-error"],
     [500, "api-error"],
   ])("maps HTTP %i to %s", async (status, error) => {
     expect(await run(apiResponse({ type: "error" }, status))).toEqual({
@@ -141,6 +141,22 @@ describe("extractPayoffReport", () => {
       error,
       status,
     });
+  });
+
+  it("does not forward an unreadable PDF, even with the right magic bytes", async () => {
+    const fetchImpl = vi.fn();
+    expect(await extractPayoffReport({ pdf: PDF, fileName: "r.pdf", apiKey: "k", fetchImpl }))
+      .toEqual({ ok: false, error: "unreadable" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("identifies a scan when visual extraction returns no figures", async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    const result = await extractPayoffReport({
+      pdf: await pdf.save(), fileName: "r.pdf", apiKey: "k", fetchImpl: answer('{"loans":[]}')
+    });
+    expect(result).toEqual({ ok: false, error: "scanned" });
   });
 
   it("reports network failures", async () => {

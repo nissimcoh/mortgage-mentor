@@ -30,7 +30,7 @@ export default async function SignInPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
 }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
@@ -55,7 +55,7 @@ export default async function SignInPage({
             {dict.nav.signIn}
           </h1>
           <p className="mt-3 text-lg leading-7 text-slate-500">
-            {dict.signinPage.intro}
+            {next === `/${locale}/my-mortgage` ? dict.payoffPage.intro : dict.signinPage.intro}
           </p>
 
           {error && (

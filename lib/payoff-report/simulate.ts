@@ -151,9 +151,9 @@ function monthsBetween(from: IsoDate, to: IsoDate): number {
 /** Date of the next payment after the report date. */
 function nextPaymentDate(asOf: IsoDate, paymentDay: number, firstPayment: IsoDate | null): IsoDate {
   if (firstPayment !== null && firstPayment > asOf) return firstPayment;
-  const [year, month, day] = asOf.split("-").map(Number);
+  const [year, month] = asOf.split("-").map(Number);
   const sameMonth = `${year}-${String(month).padStart(2, "0")}-${String(paymentDay).padStart(2, "0")}`;
-  return day < paymentDay ? sameMonth : addMonths(sameMonth, 1);
+  return asOf < calendarDate(sameMonth) ? sameMonth : addMonths(sameMonth, 1);
 }
 
 /**
@@ -228,7 +228,8 @@ function cpiFactors(index: readonly number[], months: number): { factors: number
 }
 
 /**
- * CPI-linked Spitzer whose rate resets at given payment indices: between
+ * CPI-linked schedule with rate resets. Equal principal amortizes the
+ * remaining indexed balance evenly. For Spitzer, between
  * resets the payment grows with the CPI; at a reset the indexed balance is
  * re-amortized over the remaining payments at the new rate.
  */
@@ -237,6 +238,7 @@ function buildLinkedResetSchedule(
   ratePath: readonly number[],
   factors: readonly number[],
   resets: readonly number[],
+  equalPrincipal: boolean,
 ): AmortizationEntry[] {
   const months = ratePath.length;
   const resetSet = new Set(resets);
@@ -261,7 +263,8 @@ function buildLinkedResetSchedule(
     }
     const interest = indexedBalance * monthlyRate;
     const principal =
-      index === months - 1 ? indexedBalance : Math.min(payment - interest, indexedBalance);
+      equalPrincipal ? indexedBalance / (months - index)
+        : index === months - 1 ? indexedBalance : Math.min(payment - interest, indexedBalance);
     balance = indexedBalance - principal;
     schedule.push({
       month: index + 1,
@@ -285,15 +288,16 @@ function simulateTrack(
 ): Omit<ExistingTrackSimulation, "loanIndex" | "trackIndex"> | "missingFields" | "noPaymentsLeft" {
   const rate = track.annualRatePercent;
   const principal = track.balance.principal;
-  if (rate === null || principal === null || track.endDate === null) return "missingFields";
+  if (rate === null || rate < 0 || rate > 100 || principal === null || principal <= 0 || track.endDate === null) return "missingFields";
 
   const paymentDay = Number((track.firstPaymentDate ?? track.endDate).slice(8, 10));
   const firstPaymentDate = nextPaymentDate(asOf, paymentDay, track.firstPaymentDate);
-  const [months] = remainingPaymentCounts(asOf, track.firstPaymentDate ?? firstPaymentDate, track.endDate);
-  if (!months || months <= 0) return "noPaymentsLeft";
+  const [months] = remainingPaymentCounts(asOf, track.firstPaymentDate, track.endDate);
+  if (!months || months <= 0 || months > 600) return "noPaymentsLeft";
 
   const linked = track.linkage === "cpi";
   const startBalance = principal + (linked ? track.balance.indexation ?? 0 : 0);
+  if (startBalance <= 0) return "missingFields";
   const assumptions: ExistingAssumption[] = [];
   const official = mode === "official";
   const equalPrincipal = track.repaymentMethod === "equalPrincipal";
@@ -321,19 +325,16 @@ function simulateTrack(
       variable.nextResetDate !== null &&
       (anchor === "governmentBondUnlinked" || anchor === "governmentBondLinked" || anchor === "makam"));
 
-  if (!modelable) {
-    kind = "heldConstant";
-    assumptions.push("rateHeldConstant");
-    schedule = linked
+  const equalSchedule = (path: readonly number[]) => linked
+    ? buildLinkedResetSchedule(startBalance, path, cpi.factors, [], true)
+    : buildVariableRateEqualPrincipalSchedule({ loanAmount: startBalance, annualRatePercentPath: path, numberOfPayments: months });
+
+  if (!modelable || track.rateType === "fixed") {
+    kind = !modelable ? "heldConstant" : linked ? "fixedLinked" : "fixedUnlinked";
+    if (!modelable) assumptions.push("rateHeldConstant");
+    schedule = equalPrincipal ? equalSchedule(constantPath) : linked
       ? buildCpiLinkedSpitzerSchedule({ loanAmount: startBalance, annualRatePercent: rate, numberOfPayments: months, monthlyCpiFactors: cpi.factors })
       : buildBlockRepricedSpitzerSchedule({ loanAmount: startBalance, annualRatePercentPath: constantPath, numberOfPayments: months });
-  } else if (track.rateType === "fixed") {
-    kind = linked ? "fixedLinked" : "fixedUnlinked";
-    schedule = linked
-      ? buildCpiLinkedSpitzerSchedule({ loanAmount: startBalance, annualRatePercent: rate, numberOfPayments: months, monthlyCpiFactors: cpi.factors })
-      : equalPrincipal
-        ? buildVariableRateEqualPrincipalSchedule({ loanAmount: startBalance, annualRatePercentPath: constantPath, numberOfPayments: months })
-        : buildBlockRepricedSpitzerSchedule({ loanAmount: startBalance, annualRatePercentPath: constantPath, numberOfPayments: months });
   } else if (track.rateType === "prime") {
     kind = "prime";
     if (official) knownRatePayments = 0;
@@ -348,7 +349,7 @@ function simulateTrack(
       forecastMode: official ? "official" : "constant",
     });
     schedule = equalPrincipal
-      ? buildVariableRateEqualPrincipalSchedule({ loanAmount: startBalance, annualRatePercentPath: path, numberOfPayments: months })
+      ? equalSchedule(path)
       : buildVariableRateSpitzerSchedule({ loanAmount: startBalance, annualRatePercentPath: path, numberOfPayments: months });
   } else {
     kind = linked ? "variableLinked" : "variableUnlinked";
@@ -366,8 +367,8 @@ function simulateTrack(
     if (official && firstBlock < months) knownRatePayments = firstBlock;
     // Contractual resets happen in either mode, even if the rate stays put.
     for (let start = firstBlock; start < months; start += period) resetPayments.push(start + 1);
-    schedule = linked
-      ? buildLinkedResetSchedule(startBalance, reset.path, cpi.factors, reset.resets)
+    schedule = equalPrincipal ? equalSchedule(reset.path) : linked
+      ? buildLinkedResetSchedule(startBalance, reset.path, cpi.factors, reset.resets, false)
       : buildBlockRepricedSpitzerSchedule({ loanAmount: startBalance, annualRatePercentPath: reset.path, numberOfPayments: months });
   }
 

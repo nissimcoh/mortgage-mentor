@@ -67,7 +67,10 @@ it("reuses an in-flight refinance series when switching back and handles a faile
   await click(button(a.name));
   expect(document.body.textContent).toContain(he.savedComparison.chartsLoading);
   await act(async () => resolveA({ [a.id]: Array(180).fill(1200) }));
-  expect(document.body.textContent).toContain(he.savedComparison.monthlyChartTitle);
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise(done => setTimeout(done, 10)); });
+    expect(document.body.textContent).toContain(he.savedComparison.monthlyChartTitle);
+  });
   expect(mocks.load.mock.calls).toEqual([[[a.id]], [[b.id]]]);
 });
 

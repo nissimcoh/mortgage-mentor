@@ -43,3 +43,16 @@ describe("isPdf", () => {
     expect(isPdf(new TextEncoder().encode("%PD"))).toBe(false);
   });
 });
+
+it.each(["../loan.pdf", "folder\\loan.pdf", "loan.pdf.exe", "loan%2fanswer.pdf", "a\u202epdf.pdf"])(
+  "rejects a misleading file name %s even with PDF magic", async name => {
+    expect(await readPayoffUpload(form(new File([pdfBytes], name)))).toEqual({ ok: false, error: "not-pdf" });
+  },
+);
+
+it("rejects conflicting MIME and multiple files in one request", async () => {
+  const data = form(new File([pdfBytes], "loan.pdf", { type: "text/plain" }));
+  expect(await readPayoffUpload(data)).toEqual({ ok: false, error: "not-pdf" });
+  data.append("file", new File([pdfBytes], "other.pdf"));
+  expect((await readPayoffUpload(data)).ok).toBe(false);
+});

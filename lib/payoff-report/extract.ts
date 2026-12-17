@@ -145,6 +145,7 @@ export type PayoffExtractionError =
   /** The model declined to read the document. */
   | "refused"
   /** The answer was not usable JSON, or held no usable loan. */
+  | "scanned"
   | "unreadable";
 
 export interface PayoffExtractionUsage {
@@ -211,6 +212,8 @@ async function requestExtraction(
   try {
     response = await doFetch(API_URL, {
       method: "POST",
+      cache: "no-store",
+      redirect: "error",
       headers: {
         "content-type": "application/json",
         "x-api-key": input.apiKey,
@@ -263,6 +266,9 @@ export async function extractPayoffReport(
       ? { pdf: input.pdf, totalPages: null, keptPages: null }
       : await trimPayoffPdf(input.pdf);
 
+  if (input.trimPages !== false && !trimmed.totalPages) return { ok: false, error: "unreadable" };
+  if (trimmed.totalPages && trimmed.totalPages > 100) return { ok: false, error: "truncated" };
+  const noFigures = trimmed.scanned ? "scanned" : "unreadable";
   let attempt = await requestExtraction(trimmed.pdf, model, input);
   let parsed = attempt.ok ? parsePayoffReportFile(attempt.raw, input.fileName) : null;
   let pagesSent = trimmed.keptPages?.length ?? trimmed.totalPages;
@@ -282,8 +288,11 @@ export async function extractPayoffReport(
     }
   }
 
-  if (!attempt.ok) return { ok: false, error: attempt.error, status: attempt.status };
-  if (!parsed?.ok) return { ok: false, error: "unreadable" };
+  if (!attempt.ok) {
+    if (attempt.error === "unreadable" || attempt.status === 400) return { ok: false, error: noFigures };
+    return { ok: false, error: attempt.error, status: attempt.status };
+  }
+  if (!parsed?.ok) return { ok: false, error: noFigures };
   return {
     ok: true,
     file: parsed.file,

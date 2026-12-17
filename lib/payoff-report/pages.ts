@@ -8,8 +8,8 @@ import { extractText, getDocumentProxy } from "unpdf";
  * almost no money amounts in its text layer, so an explanatory page with
  * worked examples may stay but a page with figures is never dropped.
  *
- * Server-only. Any failure, a scanned PDF without text, or a selection that
- * would keep nothing falls back to the whole document.
+ * Server-only. Scans remain eligible for visual extraction. A document
+ * that cannot be opened must never be sent to the provider.
  */
 
 /** Pages with fewer amounts than this are boilerplate. Data pages have 15+. */
@@ -37,18 +37,20 @@ export interface TrimmedPdf {
   totalPages: number | null;
   /** 0-based pages kept; null when the whole document is sent. */
   keptPages: number[] | null;
+  scanned?: boolean;
 }
 
 export async function trimPayoffPdf(pdf: Uint8Array): Promise<TrimmedPdf> {
   try {
     // pdf.js may transfer the buffer it is given and rejects Node Buffers,
     // so hand it a plain Uint8Array copy.
-    const document = await getDocumentProxy(new Uint8Array(pdf));
+    const document = await getDocumentProxy(new Uint8Array(pdf), { verbosity: 0 });
     const totalPages = document.numPages;
     let keep: number[] | null;
     try {
-      if (totalPages === 1) return { pdf, totalPages, keptPages: null };
+      if (totalPages < 1 || totalPages > 100) return { pdf, totalPages, keptPages: null };
       const { text } = await extractText(document, { mergePages: false });
+      if (text.every(page => !page.trim())) return { pdf, totalPages, keptPages: null, scanned: true };
       keep = selectDataPages(text);
     } finally {
       await document.loadingTask.destroy();

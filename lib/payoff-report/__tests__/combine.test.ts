@@ -135,3 +135,9 @@ describe("combinePayoffFiles", () => {
     expect(combined.skipped).toEqual([]);
   });
 });
+
+it("does not deduplicate unrelated loans with the same number at different banks", () => {
+  const a = file("a.pdf"), b = file("b.pdf");
+  b.loans[0].bankName = "Another Bank";
+  expect(combinePayoffFiles([a, b]).loans).toHaveLength(3);
+});

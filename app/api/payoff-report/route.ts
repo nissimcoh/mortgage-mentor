@@ -1,5 +1,5 @@
 import { isQuotaClaim, readQuotaLimits } from "@/lib/payoff-report/quota";
-import { MAX_PAYOFF_PDF_BYTES, readPayoffUpload } from "@/lib/payoff-report/upload";
+import { readBoundedForm, readPayoffUpload } from "@/lib/payoff-report/upload";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -18,8 +18,10 @@ import { createClient } from "@/lib/supabase/server";
 // Reading a long report takes the model up to ~30 seconds.
 export const maxDuration = 60;
 
+const headers = { "Cache-Control": "private, no-store" };
+
 function failure(error: string, status: number) {
-  return Response.json({ ok: false, error }, { status });
+  return Response.json({ ok: false, error }, { status, headers });
 }
 
 export async function POST(request: Request) {
@@ -32,15 +34,14 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return failure("unauthenticated", 401);
 
-  const declaredLength = Number(request.headers.get("content-length") ?? 0);
-  if (declaredLength > MAX_PAYOFF_PDF_BYTES + 64 * 1024) return failure("too-large", 413);
-
-  let form: FormData;
+  if (request.headers.get("sec-fetch-site") === "cross-site") return failure("bad-request", 403);
+  let form: FormData | null;
   try {
-    form = await request.formData();
+    form = await readBoundedForm(request);
   } catch {
     return failure("bad-request", 400);
   }
+  if (!form) return failure("too-large", 413);
   const upload = await readPayoffUpload(form);
   if (!upload.ok) {
     return failure(upload.error, upload.error === "too-large" ? 413 : upload.error === "not-pdf" ? 415 : 400);
@@ -64,22 +65,14 @@ export async function POST(request: Request) {
   const { extractPayoffReport } = await import("@/lib/payoff-report/extract");
   const result = await extractPayoffReport({
     pdf: upload.pdf,
-    fileName: upload.fileName,
+    fileName: "report.pdf",
     apiKey,
     model: process.env.PAYOFF_REPORT_MODEL,
     signal: request.signal,
   });
   if (!result.ok) {
-    // Error code and upstream status only: never the document or the answer.
-    console.error("payoff-report extraction failed", result.error, result.status ?? "");
-    return failure(result.error, result.error === "busy" ? 503 : 502);
+    const status = result.error === "busy" ? 503 : result.error === "api-error" ? 502 : 422;
+    return failure(result.error, status);
   }
-  // Sizes and token counts only, to watch the cost per report.
-  console.info("payoff-report read", {
-    model: result.model,
-    pages: `${result.usage.pagesSent ?? "?"}/${result.usage.totalPages ?? "?"}`,
-    inputTokens: result.usage.inputTokens,
-    outputTokens: result.usage.outputTokens,
-  });
-  return Response.json({ ok: true, file: result.file, issues: result.issues });
+  return Response.json({ ok: true, file: result.file, issues: result.issues }, { headers });
 }

@@ -17,6 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   const categoryLabel = new Map(dict.learnPage.categories.map((category) => [category.id, category.label]));
 
   const pages: SearchItem[] = [
+    { kind: "page", title: dict.payoffPage.title, detail: dict.payoffPage.intro, keywords: dict.payoffPage.reportHelpBody, href: `/${locale}/my-mortgage` },
     { kind: "page", title: dict.nav.calculator, detail: dict.home.calcCardBody, keywords: dict.calculator.title, href: `/${locale}/calculator` },
     { kind: "page", title: dict.learnPage.title, detail: dict.learnPage.intro, keywords: dict.nav.learn, href: `/${locale}/learn` },
     { kind: "page", title: dict.nav.saved, detail: dict.home.savedCardBody, keywords: dict.savedComparison.title, href: `/${locale}/saved` },
