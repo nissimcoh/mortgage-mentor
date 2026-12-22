@@ -47,6 +47,25 @@ export function normalizeLoanNumber(loanNumber: string | null): string | null {
   return digits === "" ? null : digits;
 }
 
+/**
+ * A bank's name without the parts reports print inconsistently ("בנק לאומי
+ * לישראל בע״מ", "לאומי"): the same loan read from two files must still match.
+ */
+export function normalizeBankName(bankName: string | null): string {
+  return (bankName ?? "")
+    .toLowerCase()
+    .replace(/["'״׳.,()-]/g, "")
+    .split(/\s+/)
+    .filter((word) => !["", "בנק", "הבנק", "בעמ", "לישראל", "bank", "the", "of", "israel", "ltd"].includes(word))
+    .join(" ");
+}
+
+/** An unread name matches any bank: the loan number already identifies the loan. */
+function sameBank(a: string | null, b: string | null): boolean {
+  const [first, second] = [normalizeBankName(a), normalizeBankName(b)];
+  return first === "" || second === "" || first === second;
+}
+
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -103,7 +122,6 @@ export function feesAssumedZero(loans: readonly PayoffLoan[]): boolean {
 export function combinePayoffFiles(files: readonly PayoffReportFile[]): CombinedPayoff {
   type Kept = { fileIndex: number; loanIndex: number; fileName: string; loan: PayoffLoan };
   const kept: Kept[] = [];
-  const keptByNumber = new Map<string, number>();
   const skipped: SkippedLoan[] = [];
 
   files.forEach((file, fileIndex) => {
@@ -111,10 +129,9 @@ export function combinePayoffFiles(files: readonly PayoffReportFile[]): Combined
       const entry: Kept = { fileIndex, loanIndex, fileName: file.fileName, loan };
       const number = normalizeLoanNumber(loan.loanNumber);
       // A loan identifier is unique within a lender, not across banks.
-      const key = number === null ? null : `${loan.bankName?.trim().toLowerCase() ?? ""}:${number}`;
-      const existingIndex = key === null ? undefined : keptByNumber.get(key);
-      if (key === null || existingIndex === undefined) {
-        if (key !== null) keptByNumber.set(key, kept.length);
+      const existingIndex = number === null ? -1 : kept.findIndex((item) =>
+        normalizeLoanNumber(item.loan.loanNumber) === number && sameBank(item.loan.bankName, loan.bankName));
+      if (number === null || existingIndex === -1) {
         kept.push(entry);
         return;
       }
@@ -124,7 +141,7 @@ export function combinePayoffFiles(files: readonly PayoffReportFile[]): Combined
       if (newDate > existingDate) {
         skipped.push({
           fileName: existing.fileName,
-          loanNumber: existing.loan.loanNumber ?? key,
+          loanNumber: existing.loan.loanNumber ?? number,
           reason: "olderReport",
           keptFileName: file.fileName,
         });
@@ -132,7 +149,7 @@ export function combinePayoffFiles(files: readonly PayoffReportFile[]): Combined
       } else {
         skipped.push({
           fileName: file.fileName,
-          loanNumber: loan.loanNumber ?? key,
+          loanNumber: loan.loanNumber ?? number,
           reason: newDate === existingDate ? "duplicate" : "olderReport",
           keptFileName: existing.fileName,
         });

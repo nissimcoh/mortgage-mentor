@@ -124,7 +124,10 @@ function trackDraft(track: PayoffTrack, months: number, amount: number): DraftRe
 
   // Fixed (and anything the calculator has no product for, at today's rate).
   const years = wholeYears(months);
-  const exact = track.rateType === "fixed" && years === exactYears;
+  // CPI-linked tracks open as Spitzer; balloon and foreign currency have no
+  // product at all. Each is an approximation the user should be told about.
+  const methodKept = track.repaymentMethod === "spitzer" || (!linked && track.repaymentMethod === "equalPrincipal");
+  const exact = track.rateType === "fixed" && years === exactYears && methodKept && track.linkage !== "foreignCurrency";
   return linked
     ? {
         draft: createTrackDraft({ ...base, trackType: "fixedLinked", repaymentMethod: "spitzer", currentRatePercent: String(rate), years: String(years) }),

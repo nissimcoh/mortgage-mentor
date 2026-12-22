@@ -5,7 +5,7 @@ import { simulateExistingMortgage } from "@/lib/payoff-report/simulate";
 import { fictionalTwoLoanFile } from "@/lib/payoff-report/__tests__/fixtures";
 import { buildMortgageSummary, cardColumns, loanTail } from "../summary";
 
-const market = { boiRatePercent: 3, nominalZeroYieldsPercent: [], realZeroYieldsPercent: [], expectedCpiIndex: [] };
+const market = { boiRatePercent: 3, nominalZeroYieldsPercent: Array(360).fill(4), realZeroYieldsPercent: Array(360).fill(2), expectedCpiIndex: Array(361).fill(100) };
 
 function loans() {
   const parsed = parsePayoffReportFile(fictionalTwoLoanFile(), "report.pdf");

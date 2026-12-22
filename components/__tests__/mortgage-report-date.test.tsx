@@ -177,3 +177,41 @@ it("recovers from a delete that never reached the server", async () => {
   expect(document.querySelector('[role="alert"]')?.textContent).toBe(labels.saveError);
   expect(button(labels.deleteSaved).disabled).toBe(false);
 });
+
+it("accepts a file again after confirming dropped its failed read", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  readReport.mockResolvedValueOnce({ ok: true, file: fixture(), issues: [] }).mockResolvedValue({ ok: false, error: "unreadable" });
+  await mount(<MyMortgage {...props} initialSaved={null} readingAvailable />);
+  const pdf = (contents: string) => {
+    const file = new File([contents], `${contents}.pdf`, { type: "application/pdf" });
+    Object.defineProperty(file, "arrayBuffer", { value: async () => new TextEncoder().encode(contents).buffer });
+    return file;
+  };
+  const add = async (files: File[], calls: number) => {
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, "files", { value: files, configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await vi.waitFor(() => expect(readReport).toHaveBeenCalledTimes(calls));
+    });
+  };
+  await add([pdf("good"), pdf("bad")], 2);
+  await click(button(labels.confirmButton));
+  await click(button(labels.editAgain));
+  await add([pdf("bad")], 3);
+});
+
+it("replaces a stored mortgage that can't be shown using its version", async () => {
+  readReport.mockResolvedValue({ ok: true, file: fixture(), issues: [] });
+  save.mockResolvedValue({ ok: true, updatedAt: "2026-12-22T10:00:00Z" });
+  await mount(<MyMortgage {...props} initialSaved={null} replacesUpdatedAt="2026-11-26T11:23:34Z" readingAvailable />);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, "files", { value: [new File(["1"], "r.pdf", { type: "application/pdf" })] });
+  await act(async () => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await vi.waitFor(() => expect(readReport).toHaveBeenCalledOnce());
+  });
+  await click(button(labels.confirmButton));
+  await click(button(labels.saveButton));
+  expect(save).toHaveBeenCalledWith(expect.any(Array), "2026-11-26T11:23:34Z");
+});

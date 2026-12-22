@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Dictionary } from "@/app/[locale]/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { loadSupabaseClient } from "@/lib/supabase/lazy-client";
@@ -25,6 +25,16 @@ export default function GoogleSignInButton({
   labels,
 }: GoogleSignInButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
+
+  // Pressing Back from Google can restore this page exactly as it was left,
+  // with the button still disabled on "loading".
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setStatus("idle");
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   async function handleClick() {
     setStatus("loading");

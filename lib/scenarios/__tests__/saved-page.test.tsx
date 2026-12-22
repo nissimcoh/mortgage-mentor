@@ -18,7 +18,7 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "authenticated-owner" } } });
   for (const step of ["select", "eq", "order"] as const) mocks.query[step].mockReturnValue(mocks.query);
   mocks.query.range.mockResolvedValue({ data: rows(24), error: null, count: 50 });
-  mocks.loadMyMortgage.mockResolvedValue(null);
+  mocks.loadMyMortgage.mockResolvedValue({ status: "none" });
 });
 
 it("reads one page of the caller's scenarios with an exact total", async () => {
@@ -65,10 +65,10 @@ it("offers to add the current mortgage, or shows it once saved", async () => {
     fees: { capitalization: null, capitalizationRatePercent: null, capitalizationReductionPercent: null, capitalizationReductionAmount: null, notice: null, averageCpi: null, operational: null, total: null },
     balance: { principal: 250000, indexation: null, accruedInterest: null, futureMonthlyCharge: null, arrears: null, otherCharges: null, totalToSettle: 250100 },
   };
-  mocks.loadMyMortgage.mockResolvedValue({
+  mocks.loadMyMortgage.mockResolvedValue({ status: "saved", saved: {
     loans: [{ bankName: null, loanNumber: null, asOfDate: "2026-09-04", tracks: [track], loanLevelFees: null, reportedTotals: { monthlyPayment: null, fees: null, totalToSettle: null } }],
     updatedAt: "2026-11-17T10:00:00Z",
-  });
+  } });
   html = await render();
   expect(html).toContain(he.savedPage.myMortgageBalance);
   expect(html).toContain("250,100");
@@ -77,5 +77,12 @@ it("offers to add the current mortgage, or shows it once saved", async () => {
   // A saved mortgage stays visible even if reading is switched off later.
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   expect(await render()).toContain(he.savedPage.myMortgageBalance);
+  vi.unstubAllEnvs();
+});
+
+it("doesn't invite adding a mortgage when it failed to check for a saved one", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "configured");
+  mocks.loadMyMortgage.mockResolvedValue({ status: "failed" });
+  expect(await render()).not.toContain(he.savedPage.myMortgageAdd);
   vi.unstubAllEnvs();
 });

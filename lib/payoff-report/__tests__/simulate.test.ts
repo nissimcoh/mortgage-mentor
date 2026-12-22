@@ -264,3 +264,11 @@ it.each(["cpi", "unlinked"] as const)("honours equal principal across variable r
   }
   expect(schedule.at(-1)?.remainingBalance).toBe(0);
 });
+
+it("holds today's rate, flagged, when the official file has no curve for the track", () => {
+  const simulation = simulateExistingMortgage(loans(), { ...market, realZeroYieldsPercent: [] });
+  const linked = track(simulation, 0, 1);
+  expect(linked.kind).toBe("heldConstant");
+  expect(linked.assumptions).toContain("rateHeldConstant");
+  expect(simulation.months.every((month) => Number.isFinite(month.payment) && Number.isFinite(month.balance))).toBe(true);
+});

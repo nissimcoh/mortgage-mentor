@@ -3,12 +3,20 @@ import "server-only";
 import { createClient } from "../supabase/server";
 import { readSavedLoans, type SavedMyMortgage } from "./saved";
 
+export type LoadedMyMortgage =
+  | { status: "none" }
+  | { status: "saved"; saved: SavedMyMortgage }
+  /** A row exists but no longer validates; it can be replaced, not shown. */
+  | { status: "unreadable"; updatedAt: string }
+  /** Unknown whether one exists: never present this as "nothing saved". */
+  | { status: "failed" };
+
 /**
  * For server components only (deliberately not a server action, so it can't
  * be called from the browser with someone else's id): the signed-in user's
- * saved mortgage, or null. RLS limits the read to the caller's own row.
+ * saved mortgage. RLS limits the read to the caller's own row.
  */
-export async function loadMyMortgage(userId: string): Promise<SavedMyMortgage | null> {
+export async function loadMyMortgage(userId: string): Promise<LoadedMyMortgage> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("existing_mortgages")
@@ -16,11 +24,12 @@ export async function loadMyMortgage(userId: string): Promise<SavedMyMortgage | 
     .eq("user_id", userId)
     .maybeSingle();
   if (error) {
-    // Before the migration is applied the table is missing; the page still works.
     console.error("[my-mortgage] load failed:", { code: error.code });
-    return null;
+    return { status: "failed" };
   }
-  if (!data) return null;
+  if (!data) return { status: "none" };
   const loans = readSavedLoans(data.loans);
-  return loans ? { loans, updatedAt: data.updated_at } : null;
+  return loans
+    ? { status: "saved", saved: { loans, updatedAt: data.updated_at } }
+    : { status: "unreadable", updatedAt: data.updated_at };
 }

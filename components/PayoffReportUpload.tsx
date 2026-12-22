@@ -225,6 +225,12 @@ export default function PayoffReportUpload({
   function confirm() {
     if (reading || missingCount > 0 || noActive) return;
     // Failed files are not part of the confirmed mortgage. Release retry references.
+    // Forget their fingerprints too, or adding one again would be refused as a
+    // duplicate of a file that is no longer listed.
+    const kept = new Set(done.map((item) => item.id));
+    for (const [digest, owner] of fileByDigest.current) {
+      if (!kept.has(owner)) fileByDigest.current.delete(digest);
+    }
     setUploads(done);
     setConfirmedLoans(combined.loans.map((entry) => entry.loan));
     requestAnimationFrame(() => confirmBarRef.current?.focus());

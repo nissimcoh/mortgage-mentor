@@ -141,3 +141,14 @@ it("does not deduplicate unrelated loans with the same number at different banks
   b.loans[0].bankName = "Another Bank";
   expect(combinePayoffFiles([a, b]).loans).toHaveLength(3);
 });
+
+it.each([["בנק לאומי לישראל בע\u05f4מ", "לאומי"], ["Bank Leumi", "leumi"], ["לאומי", null]])(
+  "matches the same loan when its bank is read as %s and %s", (first, second) => {
+    const [a, b] = [file("a.pdf"), file("b.pdf")];
+    for (const loan of a.loans) loan.bankName = first;
+    for (const loan of b.loans) loan.bankName = second;
+    const combined = combinePayoffFiles([a, b]);
+    expect(combined.loans).toHaveLength(2);
+    expect(combined.totals).toEqual(combinePayoffFiles([a]).totals);
+  },
+);

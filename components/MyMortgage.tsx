@@ -31,6 +31,7 @@ export default function MyMortgage({
   calculatorLabels,
   market,
   initialSaved,
+  replacesUpdatedAt,
   mixes,
   comparisonLabels,
   readingAvailable,
@@ -41,6 +42,8 @@ export default function MyMortgage({
   calculatorLabels: Dictionary["calculator"];
   market: ExistingMortgageMarket;
   initialSaved: SavedMyMortgage | null;
+  /** Version of a stored mortgage that can't be shown; saving replaces it. */
+  replacesUpdatedAt?: string;
   /** The user's saved mixes, without payment series (loaded on selection). */
   mixes: ComparisonScenario[];
   comparisonLabels: Dictionary["savedComparison"];
@@ -50,6 +53,7 @@ export default function MyMortgage({
   share?: ShareContext;
 }) {
   const [saved, setSaved] = useState(initialSaved);
+  const [unreadableVersion, setUnreadableVersion] = useState(replacesUpdatedAt);
   const [replacing, setReplacing] = useState(initialSaved === null);
   const [editing, setEditing] = useState(false);
   const [deleteStep, setDeleteStep] = useState<"idle" | "confirm" | "deleting" | "error">("idle");
@@ -58,6 +62,7 @@ export default function MyMortgage({
     const result = await saveMyMortgage(loans, expectedUpdatedAt).catch(() => ({ ok: false as const, error: "failed" }));
     if (!result.ok) return result.error;
     setSaved({ loans, updatedAt: result.updatedAt });
+    setUnreadableVersion(undefined);
     setReplacing(false);
     setEditing(false);
     return null;
@@ -183,7 +188,7 @@ export default function MyMortgage({
         labels={labels}
         market={market}
         calculatorLabels={calculatorLabels}
-        onSave={(loans) => save(loans, saved?.updatedAt)}
+        onSave={(loans) => save(loans, saved?.updatedAt ?? unreadableVersion)}
         comparison={{ mixes, labels: comparisonLabels }}
         hasSaved={saved !== null}
         share={share}

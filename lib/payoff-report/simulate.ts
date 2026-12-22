@@ -316,10 +316,15 @@ function simulateTrack(
   const resetPayments: number[] = [];
   const variable = track.variable;
   const anchor = variable?.anchorSeries ?? null;
+  // The official workbook can lack a row of the real curve. Without a curve
+  // there is no forecast to follow, so the current rate is held and flagged.
+  const curve = track.rateType === "variable" && linked ? market.realZeroYieldsPercent : market.nominalZeroYieldsPercent;
+  const hasCurve = !official || curve.length > 0;
   const modelable =
     track.rateType === "fixed" ||
-    track.rateType === "prime" ||
+    (track.rateType === "prime" && hasCurve) ||
     (track.rateType === "variable" &&
+      hasCurve &&
       variable !== null &&
       variable.marginPercent !== null &&
       variable.nextResetDate !== null &&
@@ -338,7 +343,6 @@ function simulateTrack(
   } else if (track.rateType === "prime") {
     kind = "prime";
     if (official) knownRatePayments = 0;
-    const curve = market.nominalZeroYieldsPercent;
     if (official && curve.length < months) assumptions.push("curveExtended");
     const extendedCurve = Array.from({ length: months }, (_, month) => yieldAt(curve, month + 1).value);
     const path = buildPrimeRatePathPercent({
@@ -359,7 +363,6 @@ function simulateTrack(
     const period = anchor === "makam" ? 12 : printed !== null && isResetPeriod(printed) ? printed : 60;
     // Payments up to and including the reset date are still at today's rate.
     const firstBlock = Math.max(monthsBetween(firstPaymentDate, variable!.nextResetDate!) + 1, 0);
-    const curve = linked ? market.realZeroYieldsPercent : market.nominalZeroYieldsPercent;
     const reset = official
       ? resetRatePath(months, rate, firstBlock, period, variable!.marginPercent!, curve)
       : { path: constantPath, resets: [], extended: false };

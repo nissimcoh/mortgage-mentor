@@ -97,3 +97,21 @@ it("does not cache an invalid workbook and retries after activation and the fail
   expect((await getMortgageForecastData()).status).toBe("live");
   expect(fetcher).toHaveBeenCalledTimes(4);
 });
+
+it("keeps the live curve when only the older history can't be read", async () => {
+  const { curveBytes, scheduleBytes } = await workbookResponses();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-06T09:00:00Z"));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(
+    new Uint8Array(url.includes("The_data_publication") ? scheduleBytes : curveBytes),
+  )));
+  const { getMortgageForecastData } = await import("../sources/boi-mortgage-forecast");
+  await getMortgageForecastData();
+  // Past the shared parse, so the history entry has to download, and can't.
+  vi.setSystemTime(new Date("2026-10-06T10:00:00Z"));
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+  const data = await getMortgageForecastData(["2024-01-calendar"]);
+  expect(data.status).toBe("live");
+  expect(data.curves.map((curve) => curve.id)).toEqual(["2026-09-calendar"]);
+  expect(data.missingCurveIds).toEqual(["2024-01-calendar"]);
+});

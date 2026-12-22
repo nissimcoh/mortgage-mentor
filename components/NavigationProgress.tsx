@@ -24,7 +24,7 @@ export default function NavigationProgress() {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href, window.location.href);
@@ -34,8 +34,10 @@ export default function NavigationProgress() {
       setStartedFrom(hereRef.current);
       timer.current = window.setTimeout(() => setStartedFrom(null), 12_000);
     };
-    document.addEventListener("click", onClick);
-    return () => { document.removeEventListener("click", onClick); window.clearTimeout(timer.current); };
+    // Capture phase: next/link always calls preventDefault to navigate itself,
+    // and React's own listener runs first in the bubble phase.
+    document.addEventListener("click", onClick, true);
+    return () => { document.removeEventListener("click", onClick, true); window.clearTimeout(timer.current); };
   }, []);
 
   if (startedFrom === null) return null;

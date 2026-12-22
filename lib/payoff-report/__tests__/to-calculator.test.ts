@@ -99,3 +99,11 @@ describe("currentMixHref", () => {
     expect(currentMixHref("he", missing)).toBeNull();
   });
 });
+
+it("says a CPI-linked equal-principal track is approximated: the calculator opens it as Spitzer", () => {
+  const [loan] = loans();
+  const base = { ...loan.tracks[0], linkage: "cpi" as const };
+  const mix = (track: typeof base) => currentMixHref("he", [{ ...loan, tracks: [track] }])!;
+  expect(mix({ ...base, repaymentMethod: "equalPrincipal" }).approximated).toBe(true);
+  expect(mix({ ...base, repaymentMethod: "spitzer" }).approximated).toBe(false);
+});

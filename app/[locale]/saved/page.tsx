@@ -66,8 +66,10 @@ export default async function SavedPage({
     loadMyMortgage(user.id),
     scenariosQuery,
   ]);
-  const myTotals = myMortgage ? combinePayoffFiles([{ fileName: "", loans: myMortgage.loans }]).totals : null;
-  const showMyMortgage = myTotals !== null || Boolean(process.env.ANTHROPIC_API_KEY);
+  const myTotals = myMortgage.status === "saved" ? combinePayoffFiles([{ fileName: "", loans: myMortgage.saved.loans }]).totals : null;
+  // A failed read says nothing about whether a mortgage is saved, so don't
+  // invite the user to add one.
+  const showMyMortgage = myTotals !== null || (myMortgage.status !== "failed" && Boolean(process.env.ANTHROPIC_API_KEY));
   const total = count ?? rows?.length ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Past the end (e.g. after deleting the last cards of the last page).

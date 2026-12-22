@@ -46,13 +46,16 @@ export async function saveMyMortgage(
 
   const row = { schema_version: 1, loans: valid, as_of_date: asOfDate };
   const mortgages = supabase.from("existing_mortgages");
+  // Without a version the page believed nothing was saved: a plain insert, so
+  // a mortgage saved meanwhile on another device is never overwritten.
   const write = expectedUpdatedAt === undefined
-    ? mortgages.upsert({ ...row, user_id: user.id }, { onConflict: "user_id" })
+    ? mortgages.insert({ ...row, user_id: user.id })
     : mortgages.update(row).eq("user_id", user.id).eq("updated_at", expectedUpdatedAt);
   const { data, error } = await write
     .select("updated_at")
     .maybeSingle();
   if (!error && !data && expectedUpdatedAt !== undefined) return { ok: false, error: "changed" };
+  if (error?.code === "23505") return { ok: false, error: "changed" };
   if (error || !data) {
     console.error("[my-mortgage] save failed:", { code: error?.code });
     return { ok: false, error: "failed" };

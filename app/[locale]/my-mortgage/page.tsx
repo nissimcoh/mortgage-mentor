@@ -88,7 +88,7 @@ export default async function MyMortgagePage({
     .select(COMPARISON_COLUMNS)
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
-  const [rateSnapshot, forecastData, saved, mixRows] = await Promise.all([
+  const [rateSnapshot, forecastData, loaded, mixRows] = await Promise.all([
     getCalculatorRateSnapshot(),
     getMortgageForecastData(),
     loadMyMortgage(user.id),
@@ -108,17 +108,22 @@ export default async function MyMortgagePage({
     <main className="bg-transparent text-slate-900">
       <section className="mx-auto max-w-4xl px-4 pt-8 pb-16 sm:px-6 sm:pt-14">
         {heading}
-        <MyMortgage
+        {loaded.status === "failed" ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {labels.loadError}
+          </p>
+        ) : <MyMortgage
           locale={locale}
           labels={dict.payoffPage}
           calculatorLabels={dict.calculator}
           market={market}
-          initialSaved={saved}
+          initialSaved={loaded.status === "saved" ? loaded.saved : null}
+          replacesUpdatedAt={loaded.status === "unreadable" ? loaded.updatedAt : undefined}
           readingAvailable={Boolean(process.env.ANTHROPIC_API_KEY)}
           mixes={mixes}
           comparisonLabels={dict.savedComparison}
           share={{ labels: dict.shareImage, siteName: dict.nav.appName }}
-        />
+        />}
       </section>
     </main>
   );

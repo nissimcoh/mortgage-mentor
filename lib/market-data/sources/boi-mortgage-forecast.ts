@@ -175,14 +175,18 @@ export async function getMortgageForecastData(
       (id) => id !== "" && !recentHistory.some((curve) => curve.id === id),
     );
     // Recent curves stay first, so the latest curve comes from the fresher entry.
-    const effective = needsHistory
-      ? [
-          ...recent,
-          ...effectiveCurvesAt((await readDailyHistory()).value, now).filter(
-            (curve) => !recent.some((item) => item.id === curve.id),
-          ),
-        ]
-      : recent;
+    // If only the older history can't be read, the live recent curves still
+    // stand: the old pinned ID is reported missing, and the other tracks keep
+    // the current curve instead of dropping to the bundled fallback.
+    const history = needsHistory
+      ? await readDailyHistory().then((entry) => entry.value, () => [])
+      : [];
+    const effective = [
+      ...recent,
+      ...effectiveCurvesAt(history, now).filter(
+        (curve) => !recent.some((item) => item.id === curve.id),
+      ),
+    ];
 
     const { curves, missingCurveIds } = pickCurvesForRequest(
       effective,
