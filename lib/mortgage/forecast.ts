@@ -389,9 +389,10 @@ export function solveMonthlyIrr(
     const mid = (low + high) / 2;
     // Once the midpoint rounds to an endpoint, further bisections repeat it.
     if (mid === low || mid === high) return mid;
+    // Horner's scheme: one division per payment instead of one power.
     let presentValue = 0;
-    for (let index = 0; index < payments.length; index++) {
-      presentValue += payments[index] / Math.pow(1 + mid, index + 1);
+    for (let index = payments.length - 1; index >= 0; index--) {
+      presentValue = (presentValue + payments[index]) / (1 + mid);
     }
     if (presentValue > loanAmount) low = mid;
     else high = mid;

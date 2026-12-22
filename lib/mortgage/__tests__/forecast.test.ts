@@ -361,3 +361,10 @@ describe("IRR solver", () => {
     expect(irr).toBeCloseTo(0.005, 8);
   });
 });
+
+it("solves the same monthly IRR as discounting each payment on its own", () => {
+  const payments = Array.from({ length: 360 }, (_, index) => 4000 + 900 * Math.sin(index / 40));
+  const irr = solveMonthlyIrr(800_000, payments);
+  const presentValue = payments.reduce((sum, payment, index) => sum + payment / Math.pow(1 + irr, index + 1), 0);
+  expect(Math.abs(presentValue - 800_000)).toBeLessThan(1e-4);
+});
