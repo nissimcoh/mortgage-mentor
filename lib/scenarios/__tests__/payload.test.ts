@@ -10,6 +10,7 @@ import {
   isValidMarketReferences,
   isValidResultSnapshot,
   MAX_SCENARIO_NAME_LENGTH,
+  MAX_TRACK_FIELD_LENGTH,
   MIN_SCENARIO_NAME_LENGTH,
   validateInputPayload,
   validateScenarioName,
@@ -490,4 +491,10 @@ describe("buildDuplicateRow — distinct-row contract", () => {
     expect(validateScenarioName(row.name)).not.toBeNull();
     expect(row.name.length).toBeLessThanOrEqual(MAX_SCENARIO_NAME_LENGTH);
   });
+});
+
+it("drops oversized track fields instead of storing them", () => {
+  const long = "x".repeat(MAX_TRACK_FIELD_LENGTH + 1);
+  const track = coerceTrackDraftFromUnknown({ id: long, amount: long, forecastCurveId: long, years: "20" }, 2);
+  expect(track).toMatchObject({ id: "track-3", amount: "", forecastCurveId: "", years: "20" });
 });

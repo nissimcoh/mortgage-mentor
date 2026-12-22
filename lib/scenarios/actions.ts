@@ -42,6 +42,12 @@ function logDatabaseError(context: string, error: PostgrestError): void {
   });
 }
 
+/** The per-account limit is raised by a database trigger with this message. */
+function insertFailure(error: PostgrestError): ScenarioActionFailure {
+  const limitReached = error.code === "P0001" && error.message === "SCENARIO_LIMIT";
+  return { ok: false, error: limitReached ? "too-many-scenarios" : "database-error" };
+}
+
 export type CreateScenarioResult =
   | { ok: true; id: string }
   | ScenarioActionFailure;
@@ -81,7 +87,7 @@ export async function createScenario(
 
   if (error) {
     logDatabaseError("createScenario insert failed", error);
-    return { ok: false, error: "database-error" };
+    return insertFailure(error);
   }
   if (!data) return { ok: false, error: "database-error" };
   return { ok: true, id: data.id as string };
@@ -238,7 +244,7 @@ export async function duplicateScenario(
 
   if (insertError) {
     logDatabaseError("duplicateScenario insert failed", insertError);
-    return { ok: false, error: "database-error" };
+    return insertFailure(insertError);
   }
   if (!inserted) return { ok: false, error: "database-error" };
   return { ok: true, id: inserted.id as string };

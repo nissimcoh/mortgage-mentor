@@ -39,8 +39,13 @@ export function validateScenarioName(raw: unknown): string | null {
   return trimmed;
 }
 
+/** Longest value any track field legitimately holds, with room to spare
+ * (the same limit as the browser draft). Longer text is dropped, so a crafted
+ * request can't store arbitrary data in a scenario. */
+export const MAX_TRACK_FIELD_LENGTH = 200;
+
 function stringField(value: unknown): string {
-  return typeof value === "string" ? value : "";
+  return typeof value === "string" && value.length <= MAX_TRACK_FIELD_LENGTH ? value : "";
 }
 
 /**
@@ -60,8 +65,8 @@ export function coerceTrackDraftFromUnknown(
       ? (raw as Record<string, unknown>)
       : {};
   const id =
-    typeof source.id === "string" && source.id.trim() !== ""
-      ? source.id
+    stringField(source.id).trim() !== ""
+      ? stringField(source.id)
       : `track-${index + 1}`;
   const draft = createTrackDraft({
     amount: stringField(source.amount),

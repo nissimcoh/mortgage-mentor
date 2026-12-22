@@ -76,12 +76,13 @@ export default function SaveScenarioButton({
     // A local cookie read is enough to choose between the dialog and the
     // sign-in redirect; the save action itself re-verifies the user with
     // the auth server, so the dialog opens without a network round trip.
-    const {
-      data: { session },
-    } = await (await loadSupabaseClient()).auth.getSession();
-    const user = session?.user ?? null;
+    // If that read fails (a dropped connection while the SDK loads), open the
+    // dialog anyway: the save itself reports a real problem.
+    const signedOut = await loadSupabaseClient()
+      .then((client) => client.auth.getSession())
+      .then(({ data }) => !data.session?.user, () => false);
 
-    if (!user) {
+    if (signedOut) {
       redirectToSignIn();
       return;
     }
@@ -116,7 +117,9 @@ export default function SaveScenarioButton({
       setErrorMessage(
         result.error === "invalid-name"
           ? labels.nameInvalidMessage
-          : labels.genericErrorMessage,
+          : result.error === "too-many-scenarios"
+            ? labels.limitMessage
+            : labels.genericErrorMessage,
       );
       setStatus("open");
     } catch {

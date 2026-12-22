@@ -65,7 +65,8 @@ export interface StoredScenarioMarketReferences {
  * "scenario-changed" is updateScenario's optimistic-concurrency code: the
  * row's updated_at no longer matches the value captured when edit mode
  * began, so the update was refused rather than silently overwriting a
- * change made elsewhere in the meantime.
+ * change made elsewhere in the meantime. "too-many-scenarios" is the
+ * database's per-account limit (see the scenario_limits migration).
  */
 export type ScenarioActionError =
   | "unauthenticated"
@@ -73,6 +74,7 @@ export type ScenarioActionError =
   | "invalid-scenario"
   | "not-found"
   | "scenario-changed"
+  | "too-many-scenarios"
   | "database-error";
 
 export interface ScenarioActionFailure {

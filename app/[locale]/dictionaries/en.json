@@ -636,6 +636,7 @@
     "glossaryJump": "Go to the glossary"
   },
   "savedPage": {
+    "limitMessage": "You have reached the limit of 200 saved mixes. Delete an old one and try again.",
     "intro": "Your saved scenarios, sorted by most recently updated.",
     "emptyTitle": "You haven't saved any scenarios yet.",
     "emptyBody": "You can build a scenario in the calculator and save it here.",
@@ -685,6 +686,7 @@
     "compareButton": "Compare with another mix"
   },
   "editScenarioDialog": {
+    "limitMessage": "You have reached the limit of 200 saved mixes. Delete an old one and try again.",
     "title": "Save changes",
     "nameLabel": "Scenario name",
     "explanation": [
@@ -705,6 +707,7 @@
     "dismissAriaLabel": "Dismiss"
   },
   "saveScenarioDialog": {
+    "limitMessage": "You have reached the limit of 200 saved mixes. Delete an old one and try again.",
     "title": "Save scenario",
     "nameLabel": "Scenario name",
     "defaultName": "New scenario",
@@ -990,6 +993,7 @@
     "navSchedule": "Schedule"
   },
   "payoffPage": {
+    "loadError": "We couldn't load your saved mortgage right now. Please refresh the page in a moment.",
     "title": "My current mortgage",
     "intro": "Compare your current mortgage’s monthly payments and projected cost with another mix. Review and correct each track first.",
     "dropTitle": "Drop one or more reports here",

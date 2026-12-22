@@ -26,6 +26,7 @@ function messageForError(
 ): string {
   if (code === "invalid-name") return labels.renameNameInvalidMessage;
   if (code === "not-found") return labels.notFoundMessage;
+  if (code === "too-many-scenarios") return labels.limitMessage;
   return labels.actionErrorMessage;
 }
 

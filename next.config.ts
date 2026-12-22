@@ -18,8 +18,10 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         {
           key: "Content-Security-Policy",
-          value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
         },
+        // Pages opened from here, or opening us, get no handle on this window.
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         // The site uses none of these browser features.
         {
           key: "Permissions-Policy",
