@@ -15,8 +15,13 @@ import { createClient } from "@/lib/supabase/server";
  * Responses: { ok: true, file, issues } or { ok: false, error }.
  */
 
-// Reading a long report takes the model up to ~30 seconds.
-export const maxDuration = 60;
+// Reading a report usually takes the model up to ~30 seconds; one with many
+// tracks, or a second read of the whole file, takes longer. Must stay a
+// literal: Next.js reads it statically.
+export const maxDuration = 120;
+/** Give up before the platform kills the function, so the browser gets an
+ * error it can offer to retry instead of a dropped connection. */
+const READ_DEADLINE_MS = 110_000;
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -68,7 +73,9 @@ export async function POST(request: Request) {
     fileName: "report.pdf",
     apiKey,
     model: process.env.PAYOFF_REPORT_MODEL,
-    signal: request.signal,
+    // The visitor leaving cancels the paid call too (vercel.json opts this
+    // route in to cancellation; without that the signal never fires there).
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(READ_DEADLINE_MS)]),
   });
   if (!result.ok) {
     // Error code and upstream status only: never the document or the answer.

@@ -27,8 +27,12 @@ export function countAmounts(text: string): number {
  */
 export function selectDataPages(pageTexts: readonly string[]): number[] | null {
   const counts = pageTexts.map(countAmounts);
-  const keep = counts.flatMap((count, index) => (count >= MIN_AMOUNTS_PER_DATA_PAGE ? [index] : []));
-  if (keep.length === 0 || keep.length === pageTexts.length) return null;
+  if (!counts.some((count) => count >= MIN_AMOUNTS_PER_DATA_PAGE)) return null;
+  // A page with no text at all may be a scanned image holding figures, so it
+  // stays: only a page whose text is readable can be judged as boilerplate.
+  const keep = counts.flatMap((count, index) =>
+    count >= MIN_AMOUNTS_PER_DATA_PAGE || pageTexts[index].trim() === "" ? [index] : []);
+  if (keep.length === pageTexts.length) return null;
   return keep;
 }
 
@@ -57,11 +61,20 @@ export async function trimPayoffPdf(pdf: Uint8Array): Promise<TrimmedPdf> {
     }
     if (keep === null) return { pdf, totalPages, keptPages: null };
 
-    const { PDFDocument } = await import("pdf-lib");
-    const source = await PDFDocument.load(pdf, { ignoreEncryption: true });
-    const trimmed = await PDFDocument.create();
-    for (const page of await trimmed.copyPages(source, keep)) trimmed.addPage(page);
-    return { pdf: await trimmed.save(), totalPages, keptPages: keep };
+    // The document opened, so trimming is only a saving from here on: if it
+    // can't be done, the whole report is sent rather than refused.
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      const source = await PDFDocument.load(pdf, { ignoreEncryption: true });
+      // pdf-lib copies protected pages without decrypting them, which leaves
+      // unreadable pages. Banks do lock reports against editing.
+      if (source.isEncrypted) return { pdf, totalPages, keptPages: null };
+      const trimmed = await PDFDocument.create();
+      for (const page of await trimmed.copyPages(source, keep)) trimmed.addPage(page);
+      return { pdf: await trimmed.save(), totalPages, keptPages: keep };
+    } catch {
+      return { pdf, totalPages, keptPages: null };
+    }
   } catch {
     return { pdf, totalPages: null, keptPages: null };
   }

@@ -13,7 +13,8 @@ export function readReport(source: File, signal: AbortSignal, progress: (percent
     if (signal.aborted) return fail();
     xhr.open("POST", "/api/payoff-report");
     xhr.responseType = "json";
-    xhr.timeout = 90_000;
+    // Longer than the server's own limit, so its error arrives first.
+    xhr.timeout = 130_000;
     xhr.upload.onprogress = event => {
       if (event.lengthComputable && event.total > 0) progress(Math.floor(100 * event.loaded / event.total));
     };

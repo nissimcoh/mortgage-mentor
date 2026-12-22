@@ -23,13 +23,16 @@ export function isPdf(bytes: Uint8Array): boolean {
  * A file the browser already reports as application/pdf may have any name
  * (banks and phones often save reports without the .pdf ending); with a
  * generic type the name must end in .pdf. The signature and document parser
- * are still mandatory on the server. */
+ * are still mandatory on the server.
+ *
+ * Used in the browser as is: Hebrew files often carry invisible direction
+ * marks or a colon in their name, and the name is never sent anywhere. */
 export function isPdfFile(file: File): boolean {
   const type = file.type.toLowerCase();
   if (!["", "application/pdf", "application/octet-stream"].includes(type)) return false;
-  const name = file.name.trim();
+  // A direction mark after the ending must not hide it.
+  const name = file.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
   if (!name) return true;
-  if (/[\\/:\p{Cc}\u202a-\u202e\u2066-\u2069]|%(?:2f|5c|00)/iu.test(name)) return false;
   return type === "application/pdf" || /\.pdf$/i.test(name);
 }
 
@@ -59,13 +62,19 @@ export async function readBoundedForm(request: Request): Promise<FormData | null
   return new Response(new Blob(chunks), { headers: { "Content-Type": type } }).formData();
 }
 
+/** Our own page always uploads as "report.pdf"; anything path-like or
+ * visually reversed comes from another client and is refused. */
+function hasMisleadingName(file: File): boolean {
+  return /[\\/:\p{Cc}\u202a-\u202e\u2066-\u2069]|%(?:2f|5c|00)/iu.test(file.name.trim());
+}
+
 export async function readPayoffUpload(form: FormData): Promise<PayoffUploadResult> {
   if (form.getAll("file").length !== 1) return { ok: false, error: "missing-file" };
   const file = form.get("file");
   if (!(file instanceof Blob)) return { ok: false, error: "missing-file" };
   if (file.size === 0) return { ok: false, error: "empty" };
   if (file.size > MAX_PAYOFF_PDF_BYTES) return { ok: false, error: "too-large" };
-  if (file instanceof File && !isPdfFile(file)) return { ok: false, error: "not-pdf" };
+  if (file instanceof File && (hasMisleadingName(file) || !isPdfFile(file))) return { ok: false, error: "not-pdf" };
   const pdf = new Uint8Array(await file.arrayBuffer());
   if (!isPdf(pdf)) return { ok: false, error: "not-pdf" };
   const name = file instanceof File && file.name.trim() !== "" ? file.name : "report.pdf";

@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { countAmounts, selectDataPages, trimPayoffPdf } from "../pages";
 
 const dataPage = "Principal 279,093.54 Interest 103.26 Fees 672.85 Total 279,869.65 Payment 1,951.19";
@@ -16,6 +16,11 @@ describe("countAmounts", () => {
 describe("selectDataPages", () => {
   it("keeps pages with figures, in order", () => {
     expect(selectDataPages([boilerplate, dataPage, boilerplate, dataPage])).toEqual([1, 3]);
+  });
+
+  it("keeps a page without text next to readable ones: it may be a scan with figures", () => {
+    expect(selectDataPages([dataPage, "", boilerplate])).toEqual([0, 1]);
+    expect(selectDataPages([dataPage, " "])).toBeNull();
   });
 
   it("sends the whole document when nothing would be dropped or kept", () => {
@@ -59,4 +64,15 @@ describe("trimPayoffPdf", () => {
     const input = new TextEncoder().encode("%PDF-1.7 not really a pdf");
     expect(await trimPayoffPdf(input)).toEqual({ pdf: input, totalPages: null, keptPages: null });
   });
+});
+
+it("sends the whole report when it opens but can't be trimmed", async () => {
+  const input = await makePdf([boilerplate, dataPage]);
+  const load = vi.spyOn(PDFDocument, "load");
+  load.mockRejectedValueOnce(new Error("unsupported"));
+  expect(await trimPayoffPdf(input)).toEqual({ pdf: input, totalPages: 2, keptPages: null });
+  // Protected against editing: pdf-lib would copy the pages still encrypted.
+  load.mockResolvedValueOnce({ isEncrypted: true } as PDFDocument);
+  expect(await trimPayoffPdf(input)).toEqual({ pdf: input, totalPages: 2, keptPages: null });
+  load.mockRestore();
 });

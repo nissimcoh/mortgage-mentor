@@ -69,9 +69,14 @@ describe("isPdfFile", () => {
     expect(isPdfFile(new File([pdfBytes], "report.pdf", { type: "application/octet-stream" }))).toBe(true);
   });
 
-  it("still rejects misleading names and other types", () => {
-    expect(isPdfFile(new File([pdfBytes], "../loan", { type: "application/pdf" }))).toBe(false);
-    expect(isPdfFile(new File([pdfBytes], "a\u202epdf", { type: "application/pdf" }))).toBe(false);
+  it("accepts names real banks and phones produce: direction marks, a time, a slash saved by macOS", () => {
+    for (const name of ["\u202bדוח יתרות\u202c.pdf", "דוח 10:30.pdf", "דוח 01:11:2026.pdf", "דוח.pdf\u200f"]) {
+      expect(isPdfFile(new File([pdfBytes], name, { type: "application/pdf" }))).toBe(true);
+      expect(isPdfFile(new File([pdfBytes], name))).toBe(true);
+    }
+  });
+
+  it("still rejects other types", () => {
     expect(isPdfFile(new File([pdfBytes], "loan.pdf", { type: "text/plain" }))).toBe(false);
   });
 });
